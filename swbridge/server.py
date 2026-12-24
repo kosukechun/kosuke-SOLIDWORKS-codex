@@ -1,0 +1,26 @@
+"""Local stdio MCP entry point. stdout is reserved for MCP protocol."""
+import logging
+from mcp.server.fastmcp import FastMCP
+from .config import Settings
+from .service import Service, TOOLS
+
+def build_server(service:Service)->FastMCP:
+    mcp=FastMCP("Kosuke SOLIDWORKS",instructions=(
+        "Use only approved practice copies in the workspace. Check status and active_document first. "
+        "Read before write; ask the user before editing, saving or running sweeps. "
+        "Use explicit units and exact document/dimension names. Verify results in SOLIDWORKS. "
+        "Mock is simulation only; analysis case manifests do not solve physics."))
+    for name in TOOLS:
+        mcp.add_tool(getattr(service,name),name=name)
+    return mcp
+
+def main():
+    logging.basicConfig(level=logging.WARNING)
+    service=Service(Settings.from_env())
+    try:
+        build_server(service).run(transport="stdio")
+    finally:
+        service.close()
+
+if __name__=="__main__":
+    main()

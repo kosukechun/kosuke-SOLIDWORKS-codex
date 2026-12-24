@@ -1,0 +1,8 @@
+[
+  {"operation":"status","arguments":{}},
+  {"operation":"create_flange","arguments":{"output":"demo/flange.SLDPRT","outer_mm":100,"bore_mm":40,"depth_mm":10,"bolt_circle_mm":75,"bolt_diameter_mm":8,"bolt_count":6}},
+  {"operation":"mass_properties","arguments":{"expected_document":"demo/flange.SLDPRT"}},
+  {"operation":"set_dimension","arguments":{"expected_document":"demo/flange.SLDPRT","name":"depth@MockExtrude","value":12,"unit":"mm"}},
+  {"operation":"mass_properties","arguments":{"expected_document":"demo/flange.SLDPRT"}},
+  {"operation":"plan_grid","arguments":{"parameters":{"thickness_mm":[3,5,8],"length_mm":[30,50]},"max_cases":10}}
+]

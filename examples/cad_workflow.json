@@ -1,0 +1,7 @@
+[
+  {"operation":"status","arguments":{}},
+  {"operation":"create_flange","arguments":{"output":"demo/flange.SLDPRT","outer_mm":100,"bore_mm":40,"depth_mm":10,"bolt_circle_mm":75,"bolt_diameter_mm":8,"bolt_count":6}},
+  {"operation":"mass_properties","arguments":{"expected_document":"demo/flange.SLDPRT"}},
+  {"operation":"export_model","arguments":{"expected_document":"demo/flange.SLDPRT","output":"demo/flange.step"}},
+  {"operation":"prepare_analysis_case","arguments":{"step_path":"demo/flange.step","manifest_path":"demo/flange-case.json","parameters":{"outer_diameter":100,"thickness":10},"parameter_units":{"outer_diameter":"mm","thickness":"mm"},"notes":"Practice geometry; select physics, material, BC and mesh in COMSOL."}}
+]

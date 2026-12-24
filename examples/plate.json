@@ -1,0 +1,15 @@
+{
+  "output": "demo/plate.SLDPRT",
+  "profile": {
+    "shape": "rectangle",
+    "width_mm": 100,
+    "height_mm": 60,
+    "depth_mm": 5,
+    "holes": [
+      {"x_mm": -40, "y_mm": -20, "diameter_mm": 6},
+      {"x_mm": 40, "y_mm": -20, "diameter_mm": 6},
+      {"x_mm": -40, "y_mm": 20, "diameter_mm": 6},
+      {"x_mm": 40, "y_mm": 20, "diameter_mm": 6}
+    ]
+  }
+}

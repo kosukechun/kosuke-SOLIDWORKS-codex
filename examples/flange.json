@@ -1,0 +1,9 @@
+{
+  "output": "demo/flange.SLDPRT",
+  "outer_mm": 100,
+  "bore_mm": 40,
+  "depth_mm": 10,
+  "bolt_circle_mm": 75,
+  "bolt_diameter_mm": 8,
+  "bolt_count": 6
+}

@@ -1,0 +1,90 @@
+"""Optional local desktop operation console (Tkinter); no AI or network."""
+import json
+import tkinter as tk
+from tkinter import ttk, messagebox
+from concurrent.futures import ThreadPoolExecutor
+from .config import Settings
+from .service import Service, TOOLS
+from .cli import invoke
+
+EXAMPLES={
+    "status":{},
+    "active_document":{},
+    "list_features":{"expected_document":"practice.SLDPRT","limit":200},
+    "list_dimensions":{"expected_document":"practice.SLDPRT","limit":200},
+    "mass_properties":{"expected_document":"practice.SLDPRT"},
+    "preview_profile":{"profile":{"shape":"rectangle","width_mm":100,"height_mm":60,"depth_mm":5}},
+    "create_profile":{"output":"demo/plate.SLDPRT","profile":{"shape":"rectangle","width_mm":100,"height_mm":60,"depth_mm":5}},
+    "create_flange":{"output":"demo/flange.SLDPRT","outer_mm":100,"bore_mm":40,"depth_mm":10,
+                    "bolt_circle_mm":75,"bolt_diameter_mm":8,"bolt_count":6},
+    "set_dimension":{"expected_document":"practice.SLDPRT","name":"D1@Sketch1","value":20,"unit":"mm"},
+    "export_model":{"expected_document":"practice.SLDPRT","output":"demo/practice.step"},
+}
+WRITE={"create_profile","create_flange","set_dimension","switch_configuration","rebuild","save_part",
+       "export_model","sweep_dimension","prepare_analysis_case"}
+
+def main():
+    settings=Settings.from_env()
+    service=Service(settings)
+    pool=ThreadPoolExecutor(max_workers=1)
+    root=tk.Tk()
+    root.title("Kosuke CAD Bridge — Local Console")
+    root.geometry("900x660")
+    root.minsize(680,480)
+    root.columnconfigure(0,weight=1)
+    root.rowconfigure(3,weight=1)
+    root.rowconfigure(5,weight=2)
+    header=ttk.Frame(root,padding=10); header.grid(row=0,column=0,sticky="ew")
+    ttk.Label(header,text=f"Backend: {settings.backend} | CAD: {settings.cad_engine} | Write: {'enabled' if settings.allow_write else 'disabled'}").pack(anchor="w")
+    ttk.Label(header,text=str(settings.workspace)).pack(anchor="w")
+    bar=ttk.Frame(root,padding=(10,0));bar.grid(row=1,column=0,sticky="ew")
+    ttk.Label(bar,text="Operation").pack(side="left")
+    selection=tk.StringVar(value="status")
+    combo=ttk.Combobox(bar,values=TOOLS,state="readonly",textvariable=selection,width=28)
+    combo.pack(side="left",padx=8)
+    ttk.Label(root,text="JSON arguments").grid(row=2,column=0,sticky="w",padx=10)
+    arguments=tk.Text(root,height=8,wrap="none",font=("Consolas",11))
+    arguments.grid(row=3,column=0,sticky="nsew",padx=10)
+    ttk.Label(root,text="Result").grid(row=4,column=0,sticky="w",padx=10,pady=(8,0))
+    result=tk.Text(root,height=12,wrap="word",font=("Consolas",10),state="disabled")
+    result.grid(row=5,column=0,sticky="nsew",padx=10,pady=(0,10))
+    busy=None
+    def update_result(message):
+        result.configure(state="normal");result.delete("1.0","end");result.insert("1.0",message);result.configure(state="disabled")
+    def load_example(_=None):
+        arguments.delete("1.0","end");arguments.insert("1.0",json.dumps(EXAMPLES.get(selection.get(),{}),ensure_ascii=False,indent=2))
+    def poll():
+        nonlocal busy
+        if not busy.done():
+            root.after(100,poll);return
+        try: update_result(json.dumps(busy.result(),ensure_ascii=False,indent=2,allow_nan=False,default=str))
+        except Exception as e: update_result(f"{type(e).__name__}: {e}")
+        busy=None;run_button.configure(state="normal")
+    def run():
+        nonlocal busy
+        if busy is not None:return
+        try:
+            args=json.loads(arguments.get("1.0","end"))
+            if not isinstance(args,dict):raise ValueError("JSON object required")
+        except Exception as e:
+            update_result(str(e));return
+        name=selection.get()
+        if name in WRITE or (name=="open_document" and args.get("read_only",True) is False):
+            if not messagebox.askyesno("Confirm CAD operation",f"Execute {name} on approved workspace copy?"):
+                return
+        run_button.configure(state="disabled");update_result("Running...")
+        busy=pool.submit(invoke,service,name,args);root.after(100,poll)
+    def close():
+        if busy is not None:
+            messagebox.showinfo("CAD operation in progress","Wait for it to finish; do not interrupt a write.")
+            return
+        service.close();pool.shutdown();root.destroy()
+    run_button=ttk.Button(bar,text="Run",command=run);run_button.pack(side="left")
+    ttk.Button(bar,text="Reset example",command=load_example).pack(side="left",padx=7)
+    combo.bind("<<ComboboxSelected>>",load_example)
+    root.protocol("WM_DELETE_WINDOW",close)
+    load_example()
+    root.mainloop()
+
+if __name__=="__main__":
+    main()

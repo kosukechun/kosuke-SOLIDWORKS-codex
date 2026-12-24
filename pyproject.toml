@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "kosuke-solidworks-codex"
+version = "0.2.0"
+description = "Hybrid Python, C# and C++ SOLIDWORKS automation through MCP and CLI"
+requires-python = ">=3.11,<3.15"
+dependencies = ["mcp>=1.26,<2", "pydantic>=2.7,<3", "pywin32>=306; sys_platform == 'win32'"]
+
+[project.optional-dependencies]
+native-build = ["Cython>=3.0,<4", "setuptools>=68"]
+pythonnet = ["pythonnet>=3.0,<4"]
+
+[project.scripts]
+swbridge = "swbridge.cli:main"
+swbridge-mcp = "swbridge.server:main"
+
+[tool.setuptools.packages.find]
+include = ["swbridge*"]

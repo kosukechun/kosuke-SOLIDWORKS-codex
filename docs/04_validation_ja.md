@@ -1,5 +1,7 @@
 # 04. 検証手順・トラブルシューティング
 
+> 初回は[00：初めての箱を作る手順](00_first_box_ja.md)を参照。画面操作、認証・利用量の確認、成功時の表示とエラー別対処を説明しています。
+
 > v0.2.0: C# workerとCython拡張のビルドは開発環境では未実施（SDKなし）。C++カーネル単体はg++でコンパイル・試験済み。PythonのMCP・CLIと模擬worker IPCを試験済み。Windows受入試験の前に[06](06_hybrid_ja.md)に従ってビルドしてください。速度比較は実施していません。
 
 ## 自動テスト
@@ -15,7 +17,8 @@
 - [ ] Pythonのバージョンと64bit確認。pip check成功。
 - [ ] unittest成功。
 - [ ] Windows PowerShell 5.1から test-connection.ps1 の版取得。
-- [ ] Codexで /mcp → solidworks表示 → status接続成功（backend=solidworks）。
+- [ ] WindowsのCodexで同じフォルダを開きThis computer / Localを選ぶ。通常のメッセージ入力欄に半角の `/mcp` を入力 → solidworks表示 → 日本語でstatus実行を依頼 → 接続成功（backend=solidworks）。
+- [ ] 空の部品テンプレート・書込許可を設定し、Codexに「長方形の箱を作成して」と依頼したときに、100×60×30 mmの直方体が新規表示・SLDPRT保存され、実体積180000 mm³と整合することを確認する（[00](00_first_box_ja.md)）。
 - [ ] workspace内練習部品に対して active_document が正しい絶対パスを返す。
 - [ ] list_features、list_dimensions、list_configurations、mass_propertiesをUIと照合。
 - [ ] 読み取りモードで create_profile / set_dimension / save_part が拒否される。

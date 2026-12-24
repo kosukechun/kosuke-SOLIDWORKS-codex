@@ -1,5 +1,7 @@
 # 01. インストール・Codex接続
 
+> **初めての方は [00：Codexに「長方形の箱を作成して」とお願いするまで](00_first_box_ja.md) を先に読んでください。** Windowsの画面、コマンドの入力場所、アカウントやトークン、MCPの設定、テンプレート作成まで具体的に解説しています。このページは詳細リファレンスです。
+
 > v0.2.0: この手順に加え、C#・Cythonのビルドが必要です。setup.ps1 の直後に build-hybrid.ps1 を実行するか、承認済みのバイナリを配置してください。[06_ハイブリッド版](06_hybrid_ja.md)を参照。
 
 ## 前提
@@ -91,7 +93,7 @@ $sw.RevisionNumber()
 プロジェクトのルートで:
 
 ```powershell
-.\scripts\mcp-config.ps1
+.\scripts\mcp-config.ps1 -RequireNative
 ```
 
 設定が画面に出る。このスクリプトは既存設定を変更しない。
@@ -130,7 +132,7 @@ SWBRIDGE_ALLOW_WRITE = "0"
 PYTHONUTF8 = "1"
 ```
 
-Codex CLIがPATH上にある場合は `codex mcp list` で登録確認。Codexのチャット/端末UIで `/mcp` を確認。必要ならCodexを完全に再起動して、新しいローカルチャットを開始する。MCPサーバーはCodexが子プロセスとして起動する（通常、常駐や手動起動は不要）。
+Codex CLIがPATH上にある場合は、PowerShellで `codex mcp list` と入力して登録確認。デスクトップの場合は、Codexを再起動 → このリポジトリのフォルダを選択 → Work inでThis computer（このコンピューター）/ Localを選び新規チャットを開きます。**通常の日本語を入力するCodexのメッセージ欄**へ半角の `/mcp` を入力し、solidworksが一覧に表示されることを確認します。PowerShellに `/mcp` を打つのではありません。詳しい画面の操作は[00のステップ7](00_first_box_ja.md#7-codexで接続を見つけるmcp-の意味と入力場所)。MCPサーバーはCodexが子プロセスとして起動する（通常、常駐や手動起動は不要）。
 
 **チャットの入力先** はそのPC上のCodexの入力欄。ローカルプロジェクトを選択し、「solidworks MCPのstatusを呼び出して」と指示する。登録できているだけではCOM接続成功を保証しないのでstatusで確認する。
 
@@ -149,7 +151,7 @@ Codex CLIがPATH上にある場合は `codex mcp list` で登録確認。Codex�
 SOLIDWORKSで空の部品テンプレート（.prtdot）の場所を確認する。システムオプションのファイルの検索／ドキュメントテンプレート、または既定テンプレートを確認。実際のインストール環境によって場所は違う。
 
 ```powershell
-.\scripts\mcp-config.ps1 -EnableWrite -PartTemplate "C:\PATH\TO\Part.prtdot"
+.\scripts\mcp-config.ps1 -EnableWrite -RequireNative -PartTemplate "C:\PATH\TO\Part.prtdot"
 ```
 
 出力を既存MCP設定と置き換えて再起動する。テンプレートは練習用の空の部品テンプレートを使用。既存部品の寸法変更だけであればテンプレートは不要。設定を元に戻すにはEnableWriteを外して再生成する。

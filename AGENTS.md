@@ -6,3 +6,9 @@
 - Before editing a model, identify the active document and configuration. Report rebuild/error codes; do not claim success based on API call alone.
 - Keep Japanese setup, tool reference and verification documents synchronized with implementations.
 - Run python -m unittest discover -s tests -v before committing; clearly disclose actual CAD/solver validation status.
+
+## First-use tutorial / 初回チュートリアル
+- In this project, when the user asks exactly 「長方形の箱を作成して」 without dimensions, interpret it as the introductory synthetic **solid rectangular block**, not a hollow box. Default dimensions: width 100 mm, height 60 mm, extrusion depth 30 mm, no holes. If the user specifies another shape or dimensions, follow those instead; clarify if they mean a hollow container.
+- Use the registered solidworks MCP tools, not arbitrary scripts or macros. Check status first (real SOLIDWORKS, connected, write allowed). Check the active document where applicable; if no saved document is open, that is normal for a new standalone part. Never edit the existing active document for this tutorial.
+- Preview the profile. Explain the intended shape, dimensions and new output before creating, and obtain any required user approval for creation/saving. The intended output is `demo/first_box.SLDPRT` relative to the configured workspace; choose an unused filename if it exists. Never overwrite. If the configured backend is mock or creation is blocked, report it instead of claiming a CAD file was made.
+- Use `create_profile` with rectangle, width_mm=100, height_mm=60, depth_mm=30, holes=[]. After creation verify the save result, actual CAD volume (180000 mm³ = 0.00018 m³ for the defaults), and filename. Tell the user where to see the new SOLIDWORKS model. See `docs/00_first_box_ja.md` for the full beginner walkthrough.

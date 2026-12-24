@@ -4,6 +4,18 @@ Windows PC上で Codex と SOLIDWORKS を接続する、ローカルMCPサーバ
 
 **v0.2.0 ハイブリッド版 / Windows実機未検証。** Python MCP・CLI・GUI、C# CADエンジン、C++/Cython数値処理を実装。LinuxでPythonテスト、模擬バックエンド、MCP stdio通信、C++単体テストを実施。開発環境に.NET SDK・Cythonがないため、C#バイナリとCython拡張は未ビルド。速度ベンチマーク、SOLIDWORKS実機、COMSOL実解析も未実施。企業の機密データ利用を想定した製品認証、安全監査や解析妥当性の保証はありません。
 
+## 初めて使う方へ
+
+**[最初の1冊：Codexに「長方形の箱を作成して」とお願いするまで](docs/00_first_box_ja.md)**
+
+会社PCの設定・PowerShellの開き方・GitHubからの取得・Codexのアカウントや利用量（トークン）の確認・MCPの登録・チャットの入力場所・SOLIDWORKSの部品テンプレート・実際の作成結果の確認まで、操作順に解説します。
+
+準備が済んだら、会社PCのCodexのチャット欄に次のように入力します。
+
+> 長方形の箱を作成して
+
+初回の例は横100 mm × 縦60 mm × 高さ30 mmの中身が詰まった直方体です。実機の成功判定・確認方法は上記マニュアルを参照してください。
+
 ## できること
 
 - 20種類のMCPツール：接続状態、ドキュメント情報、フィーチャー、寸法、コンフィギュレーション、アセンブリ部品情報、質量特性、寸法変更・再構築、新規モデル生成、STEP/STL/PDF出力、パラメータ掃引、解析ケース管理。
@@ -36,39 +48,25 @@ flowchart TD
 
 **CAD操作・ファイル保存・CLIは会社PC内で実行されます。Codexの推論やツール結果の取り扱いは利用中のサービスの設定に依存し、通常はクラウド通信を伴います。** 公開GitHubに社内のCAD、解析モデル、社内パス、データ、ログ、設定をpushしないでください。会社で承認されたパッケージ・利用形態・データだけを使用してください。MCPはネットワークポートを開きません。
 
-## すぐ始める（Windows PowerShell）
+## 初回セットアップの流れ
 
-1. 承認された方法でGit、64-bit Python 3.11〜3.14（3.12推奨）、SOLIDWORKS、Codexを用意。ビルドPCには.NET 8 SDK、Cython・MSVC C++ Build Tools（詳細は06）を用意。会社PCには承認済みビルド成果物を配置する方式でも可。
-2. PowerShellを開き、次を実行する。
+| 順番 | 操作するアプリ | すること |
+|---|---|---|
+| 1 | Codex / ChatGPT | 承認済みアカウント・利用枠の確認 |
+| 2 | PowerShell | 必要なプログラムを確認・GitHubから取得・ビルド |
+| 3 | SOLIDWORKS / PowerShell | SOLIDWORKSを起動し、Windows内部の接続確認 |
+| 4 | PowerShell / メモ帳 | MCP設定を生成・Codexの設定ファイルへ保存 |
+| 5 | Codex | 取得したPC内フォルダをプロジェクトに選び、接続を確認 |
+| 6 | SOLIDWORKS / メモ帳 | 空の部品テンプレートを用意し、練習用の書き込みを許可 |
+| 7 | Codex / SOLIDWORKS | 日本語で依頼し、実際のモデルと保存ファイルを確認 |
 
-```powershell
-git clone https://github.com/kosukechun/kosuke-SOLIDWORKS-codex.git
-Set-Location kosuke-SOLIDWORKS-codex
-.\scripts\setup.ps1
-.\scripts\build-hybrid.ps1
-```
-
-3. SOLIDWORKSを起動。接続チェック（Windows PowerShell 5.1）。
-
-```powershell
-.\scripts\test-connection.ps1
-```
-
-4. MCP設定を生成。最初は読み取り専用。表示されたTOMLをCodexの `%USERPROFILE%\.codex\config.toml` に追加（同名の設定がある場合は置き換え、重複させない）。
-
-```powershell
-.\scripts\mcp-config.ps1 -RequireNative
-notepad "$env:USERPROFILE\.codex\config.toml"
-```
-
-5. Codexを再起動し、Windowsローカルプロジェクトで `/mcp` を確認。Codexに「solidworks MCPのstatusを実行し、接続状況を教えて。CADファイルは変更しないで」と依頼する。
-6. 練習用の独立した部品コピーを `work` 内に保存して開き、active_document → list_features → mass_properties を試す。
-7. 書き込みは承認済みのコピーでのみ有効化する。テンプレート指定や詳しい説明は以下。
+すべての具体的なコマンド、押すボタン、成功表示、エラー時の対処は[初回マニュアル](docs/00_first_box_ja.md)に記載しています。最初の導入はこの1ページを上から読み進めてください。
 
 ## ドキュメント（日本語）
 
 | ファイル | 内容 |
 |---|---|
+| **[00_初めての箱を作る（最初に読む）](docs/00_first_box_ja.md)** | Windows初回導入から日本語で作成・確認。ログイン、トークン、料金、MCPの入力場所も解説 |
 | [01_導入・接続手順](docs/01_setup_ja.md) | 会社PCへの導入、オフライン依存導入、Codex設定、モック・実機接続 |
 | [02_操作マニュアル](docs/02_usage_ja.md) | 全ツール一覧、チャット指示、CLI、パラメータ掃引、ワークフロー |
 | [03_設計・解析拡張](docs/03_architecture_comsol_ja.md) | 内部構造、COMSOL連携、拡張手順、ロードマップ |

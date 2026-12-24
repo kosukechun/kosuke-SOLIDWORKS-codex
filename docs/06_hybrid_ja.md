@@ -1,5 +1,7 @@
 # 06. ハイブリッド版 v0.2.0
 
+> **初回の接続・作成を行う方は [00 初回チュートリアル](00_first_box_ja.md) を先に参照してください。** ビルドからCodexへの登録、最初の日本語チャットによる箱の作成まで具体的に解説しています。このページは技術者向けの構築・配布リファレンスです。
+
 ## 目的
 人間とのインターフェースはPython、CAD制御はC#、幾何計算はC++、接続はCythonとPython.NETを選べる構成に変更。PythonからCOMを直接扱う旧版は互換用に残しています。SOLIDWORKS/COMSOLソルバー内部の計算時間自体を短縮するものではありません。
 
@@ -66,7 +68,7 @@ Cython拡張を確認:
 .\scripts\mcp-config.ps1 -RequireNative
 ```
 
-表示されたTOMLを %USERPROFILE%\.codex\config.toml の既存solidworksブロックと置換し、Codexを再起動。最初は読み取り専用。MCPの操作欄に「solidworks MCPのstatusを実行して」と入力する。
+表示されたTOMLを %USERPROFILE%\.codex\config.toml の既存solidworksブロックと置換し、Codexを再起動。最初は読み取り専用。PC内のこのプロジェクトをCodexで開いてThis computer / Localを選び、新規チャットを開く。Codexの通常のメッセージ入力欄に「solidworks MCPのstatusを実行して」と入力して送信する。PowerShellではなくCodexのチャット。
 
 statusの期待値: backend=solidworks, engine=csharp, cad_engine=csharp, geometry_engine=cython-cpp。Cython未構築でRequireNativeを外した場合は geometry_engine=python と表示する。
 

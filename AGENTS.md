@@ -18,4 +18,12 @@
 - For creating an assembly: confirm new output and blank .asmdot, create the part files first, create_assembly, obtain actual active configuration, add_components with explicit mm origin positions. The insertion creates instances, not mates. Never infer collision-free geometry or complete constraint.
 - For adding a newly created part to an existing assembly: after part creation, open the intended assembly editable, verify active path/configuration and read component list before add_components. Use actual component names for move/suppression. Refuse moving fixed or mated components; no implicit mate deletion or fix/unfix.
 - New file creation and copying cannot overwrite. copy_document is a saved-byte same-directory copy that shares dependencies, not a Pack and Go. Addition/move/suppression do not save. Confirm user intent before save_assembly/save_part and verify results. Do not retry automatically after partial CAD writes or timeouts.
-- C# protocol 2 required for v0.3 assembly operations. See docs/07_assembly_ja.md. Mock never produces real CAD.
+- C# protocol 3 required for v0.4 advanced assembly and motion operations. See docs/07_assembly_ja.md. Mock never produces real CAD.
+
+## Advanced assembly and Motion Study (v0.4)
+- Use list_components/list_mate_references and exact active configuration; confirm face/plane/axis, mate type and alignment. Do not guess a face from area or choose references solely by name similarity. Inspect each mate; no implicit deletion.
+- Interference is static; sampled translation tests are hypothetical, not continuous collision detection or mate-constrained mechanism motion. Resolve lightweight components; never claim clear from incomplete data.
+- Replacement affects one top-level instance: verify new file and exact configuration and mate reattachment. Do not retry failed/partial writes; check solver state.
+- Appearance is not physical material. BOM CSV is instance counting; verify native table quantities and custom numbering in UI.
+- Motion Study tools operate actual SOLIDWORKS tabs. Confirm unique new or exact existing study name and type. Turntable is view rotation, not a motor. Explode/collapse require existing exploded view. Calculate existing Basic Motion/Motion Analysis only by explicit request; no physical accuracy guarantee. AVI exports local only, not automatic assembly save. Stop on timeout/codec dialog.
+- See docs/08_advanced_assembly_motion_ja.md for usage and Windows acceptance checks.

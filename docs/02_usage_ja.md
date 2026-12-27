@@ -2,7 +2,7 @@
 
 > **まだ接続していない方は [00 初回チュートリアル](00_first_box_ja.md) から。** インストール、ログイン、トークン、Codexでどこに入力するか、初回の3Dモデルの作成まで説明しています。
 
-> v0.3.0: 標準のC# workerに既存ファイル確認・アセンブリ作成編集を追加。[07 アセンブリ操作](07_assembly_ja.md)に初回手順とチャット例があります。Python.NET方式とC++ Cython拡張の設定、Python GUIの起動は[06](06_hybrid_ja.md)を参照。
+> v0.4.0: 標準のC# workerに既存ファイル確認・アセンブリ作成編集を追加。[07 アセンブリ操作](07_assembly_ja.md)に初回手順とチャット例があります。Python.NET方式とC++ Cython拡張の設定、Python GUIの起動は[06](06_hybrid_ja.md)を参照。
 
 ## 基本ルール
 
@@ -13,7 +13,9 @@
 - 実作業中に別の部品やコンフィギュレーションに切り替えない。同じSOLIDWORKSを複数Codexプロセスで同時に操作しない。
 - ファイル作成は原則上書き禁止。save_partとsave_assemblyだけ対象の既存作業コピーを明示保存。書き込みモードは各チャットで保存の意図を確認して使う。ツール説明上の確認要求であり、人間承認の強制は別途Codexの承認設定で行う。
 
-## 全MCPツール一覧（28個）
+## 全MCPツール一覧（44個）
+
+追加の16ツールはすべて expected_document と expected_configuration が必要です。詳細は[08 高度なアセンブリ・モーション](08_advanced_assembly_motion_ja.md)。
 
 | ツール | 主な引数 | 内容 | 書込モード |
 |---|---|---|---|
@@ -45,6 +47,22 @@
 | move_component | expected_document, expected_configuration, component_name, x_mm, y_mm, z_mm | 自由な最上位部品の絶対位置変更、保存しない | 必要 |
 | set_component_suppressed | expected_document, expected_configuration, component_name, suppressed | 外部最上位部品の抑制・復帰、保存しない | 必要 |
 | save_assembly | expected_document, expected_configuration | アセンブリ本体の明示保存 | 必要 |
+| list_mate_references | component_name, include_faces | 基準面・軸・面ID一覧 | 不要 |
+| list_mates | expected_document, expected_configuration | MateGroupの合致フィーチャー名 | 不要 |
+| add_mate | first, second, mate_type, alignment, distance_mm, angle_deg | 明示した部品間の合致 | 必要 |
+| rotate_component | component_name, axis, angle_deg | 自由な部品の回転 | 必要 |
+| replace_component | component_name, replacement_path, replacement_configuration, reattach_mates | 1部品の参照差替 | 必要 |
+| check_interference | include_touching | 現在配置の干渉検査・体積mm³ | 不要 |
+| check_collision_path | component_name, x_mm, y_mm, z_mm, samples | 離散的な仮想移動経路の衝突検査 | 不要 |
+| get_component_color | component_name | インスタンス外観取得 | 不要 |
+| set_component_color | component_name, color, transparency | インスタンスRGB・透明度 | 必要 |
+| get_bom | scope | 部品数集計 | 不要 |
+| export_bom_csv | output, scope | 新規BOM CSV保存 | 必要 |
+| insert_bom_table | bom_template, scope, x_mm, y_mm | SOLIDWORKS標準のBOM表挿入 | 必要 |
+| list_motion_studies | expected_document, expected_configuration | モーションスタディ名・種類 | 不要 |
+| create_motion_animation | study_name, animation, duration_sec, axis, rotations, direction | 新規モーションスタディ・回転/分解/解除 | 必要 |
+| calculate_motion_study | study_name | 既存モーションスタディ計算 | 必要 |
+| export_motion_video | study_name, output, fps | 既存モーションスタディのAVI保存 | 必要 |
 
 ### 読み取り
 

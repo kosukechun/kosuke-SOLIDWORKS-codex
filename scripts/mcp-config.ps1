@@ -9,7 +9,8 @@ param(
     [switch]$PythonNet,
     [switch]$RequireNative,
     [string]$CSharpWorker = "",
-    [string]$AssemblyTemplate = ""
+    [string]$AssemblyTemplate = "",
+    [ValidateRange(30,86400)][int]$WorkerTimeoutSec = 180
 )
 $ErrorActionPreference = "Stop"
 $Root = Split-Path -Parent $PSScriptRoot
@@ -30,7 +31,7 @@ function ConvertTo-TomlString([string]$Value) {
 'args = ["-m", "swbridge.server"]'
 "cwd = $(ConvertTo-TomlString $Root)"
 "startup_timeout_sec = 30"
-"tool_timeout_sec = 180"
+"tool_timeout_sec = $($WorkerTimeoutSec + 30)"
 "enabled = true"
 ""
 "[mcp_servers.solidworks.env]"
@@ -44,6 +45,7 @@ if ($CSharpWorker) {
     $CSharpWorker = (Resolve-Path $CSharpWorker).Path
     "SWBRIDGE_CSHARP_WORKER = $(ConvertTo-TomlString $CSharpWorker)"
 }
+"SWBRIDGE_WORKER_TIMEOUT_SEC = $(ConvertTo-TomlString ([string]$WorkerTimeoutSec))"
 'PYTHONUTF8 = "1"'
 if ($PartTemplate) {
     $PartTemplate = (Resolve-Path $PartTemplate).Path

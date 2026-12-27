@@ -393,9 +393,9 @@ internal sealed partial class CadBridge
     }
     private object Execute(string method,JsonElement a)
     {
-        if (method=="ping") return new {protocol=2,engine="csharp",transport="local"};
+        if (method=="ping") return new {protocol=3,engine="csharp",transport="local"};
         dynamic app=Rot.SolidWorks();
-        if (method=="status") return new {connected=true,backend="solidworks",engine="csharp",revision=(string)app.RevisionNumber(),protocol=2,assembly_template_configured=!string.IsNullOrEmpty(assemblyTemplate)&&File.Exists(assemblyTemplate)&&Path.GetExtension(assemblyTemplate).Equals(".asmdot",StringComparison.OrdinalIgnoreCase)};
+        if (method=="status") return new {connected=true,backend="solidworks",engine="csharp",revision=(string)app.RevisionNumber(),protocol=3,assembly_template_configured=!string.IsNullOrEmpty(assemblyTemplate)&&File.Exists(assemblyTemplate)&&Path.GetExtension(assemblyTemplate).Equals(".asmdot",StringComparison.OrdinalIgnoreCase)};
         if (method=="active") return Identity((object)Active(app));
         if (method=="open_model") return Open(app,a);
         if (method=="create_profile") return CreateProfile(app,a);
@@ -406,6 +406,21 @@ internal sealed partial class CadBridge
         if (method=="move_component") return MoveComponent(app,a);
         if (method=="set_component_suppressed") return SetComponentSuppressed(app,a);
         if (method=="save_assembly") return SaveAssembly(app,a);
+        if (method=="list_mates") return ListMates(app,a);
+        if (method=="list_mate_references") return ListMateReferences(app,a);
+        if (method=="add_mate") return AddMate(app,a);
+        if (method=="rotate_component") return RotateComponent(app,a);
+        if (method=="replace_component") return ReplaceComponent(app,a);
+        if (method=="check_interference") return CheckInterference(app,a);
+        if (method=="check_collision_path") return CheckCollisionPath(app,a);
+        if (method=="get_component_color") return GetComponentColor(app,a);
+        if (method=="set_component_color") return SetComponentColor(app,a);
+        if (method=="get_bom") return BomSnapshot(app,a);
+        if (method=="insert_bom_table") return InsertBomTable(app,a);
+        if (method=="list_motion_studies") return ListMotionStudies(app,a);
+        if (method=="create_motion_animation") return CreateMotionAnimation(app,a);
+        if (method=="calculate_motion_study") return CalculateMotionStudy(app,a);
+        if (method=="export_motion_video") return ExportMotionVideo(app,a);
         // Explicit allowlist; no reflection, arbitrary macro, or shell execution.
         var writes=new HashSet<string>{"set_dimension","rebuild","save","switch_configuration"};
         if (writes.Contains(method)) RequireWrite();

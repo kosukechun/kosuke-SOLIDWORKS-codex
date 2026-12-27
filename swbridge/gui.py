@@ -33,9 +33,33 @@ EXAMPLES={
     "set_dimension":{"expected_document":"practice.SLDPRT","name":"D1@Sketch1","value":20,"unit":"mm"},
     "export_model":{"expected_document":"practice.SLDPRT","output":"demo/practice.step"},
 }
+# Placeholder examples. Discover actual component and study names before using.
+_assembly_example={"expected_document":"demo/assembly.SLDASM","expected_configuration":"Default"}
+for _tool,_args in {
+    "list_mate_references":{"component_name":"plate-2","include_faces":False},
+    "list_mates":{},
+    "add_mate":{"first":{"component_name":"plate-1","kind":"plane","reference":"Front Plane"},
+                "second":{"component_name":"plate-2","kind":"plane","reference":"Front Plane"},"mate_type":"coincident"},
+    "rotate_component":{"component_name":"plate-2","axis":"z","angle_deg":90},
+    "replace_component":{"component_name":"plate-2","replacement_path":"demo/new_plate.SLDPRT","replacement_configuration":"Default","reattach_mates":False},
+    "check_interference":{"include_touching":False},
+    "check_collision_path":{"component_name":"plate-2","x_mm":100,"y_mm":0,"z_mm":0,"samples":21},
+    "get_component_color":{"component_name":"plate-2"},
+    "set_component_color":{"component_name":"plate-2","color":"#FF0000","transparency":0},
+    "get_bom":{"scope":"parts_only"},
+    "export_bom_csv":{"scope":"parts_only","output":"demo/bom.csv"},
+    "insert_bom_table":{"scope":"parts_only","bom_template":"demo/bom-standard.sldbomtbt"},
+    "list_motion_studies":{},
+    "create_motion_animation":{"study_name":"Demo rotation","animation":"turntable","duration_sec":10},
+    "calculate_motion_study":{"study_name":"Demo rotation"},
+    "export_motion_video":{"study_name":"Demo rotation","output":"demo/rotation.avi","fps":24},
+}.items():
+    EXAMPLES[_tool]={**_assembly_example,**_args}
+
 WRITE={"create_profile","create_flange","set_dimension","switch_configuration","rebuild","save_part",
        "export_model","sweep_dimension","prepare_analysis_case","copy_document","create_assembly","add_components",
-       "move_component","set_component_suppressed","save_assembly"}
+       "move_component","set_component_suppressed","save_assembly","add_mate","rotate_component","replace_component",
+       "set_component_color","export_bom_csv","insert_bom_table","create_motion_animation","calculate_motion_study","export_motion_video"}
 
 def main():
     settings=Settings.from_env()

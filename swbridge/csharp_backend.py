@@ -185,3 +185,11 @@ class CSharpBackend:
         return self._call("set_component_suppressed",path=str(path),configuration=configuration,name=name,suppressed=suppressed)
     def save_assembly(self,path,configuration):
         return self._call("save_assembly",path=str(path),configuration=configuration)
+
+    def advanced(self,method,path,configuration,**args):
+        # Explicit allowlist. No arbitrary COM/macro execution.
+        if method not in {"list_mate_references","list_mates","add_mate","rotate_component","replace_component",
+                          "check_interference","check_collision_path","get_component_color","set_component_color","get_bom","insert_bom_table",
+                          "list_motion_studies","create_motion_animation","calculate_motion_study","export_motion_video"}:
+            raise BridgeError("Unknown advanced CAD operation")
+        return self._call(method,path=str(path),configuration=configuration,**args)

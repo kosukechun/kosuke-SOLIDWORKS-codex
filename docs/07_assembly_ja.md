@@ -1,6 +1,8 @@
 # 07. 既存の部品・アセンブリを読み取る、編集する、新しい部品を追加する
 
-**v0.3.0から、標準のC#ハイブリッド版にアセンブリの作成・編集機能を追加しました。**
+**v0.3.0で基本アセンブリ操作を追加し、v0.4.0で高度なアセンブリ・モーション操作を追加しました。**
+
+最新追加機能は[08 高度なアセンブリ・モーション](08_advanced_assembly_motion_ja.md)へ。
 
 会社PCでCodexに日本語でお願いし、SOLIDWORKS上で既存モデルを調べたり、新しい部品を作って組み立てたりするためのマニュアルです。初めて使う場合は、まず[00 初回セットアップ](00_first_box_ja.md)を完了してください。
 
@@ -23,11 +25,11 @@
 | 部品の抑制・復帰 | — | 外部ファイルを参照する最上位の部品のみ |
 | 構成の切替・再構築・明示保存 | 対応 | 対応 |
 | STEP/STL出力 | 対応 | 対応 |
-| 自動合致（Mate）、干渉検査、部品置換、完全拘束、回転指示 | 未実装 | 未実装 |
+| 指定面・軸への合致、干渉検査、部品置換・回転 | C#版で対応（08参照） | 完全拘束や連続衝突の保証なし |
 
-新規追加には実ファイルのパスと、アセンブリ原点からのX・Y・Z位置（mm）を使います。合致や拘束の自動作成はまだ行いません。既存の合致・拘束があるアセンブリの読み取りは可能ですが、配置変更は自由に動かせる部品に制限します。
+新規追加には実ファイルのパスと、アセンブリ原点からのX・Y・Z位置（mm）を使います。挿入と同時に合致は作成しません。別途08のadd_mateを使用します。既存の合致・拘束があるアセンブリの読み取りは可能ですが、配置変更は自由に動かせる部品に制限します。
 
-## 2. 既に使っている場合：v0.3.0に更新する
+## 2. 既に使っている場合：v0.4.0に更新する
 
 **操作する場所は会社PCのWindows PowerShellです。** Codexを終了し、SOLIDWORKSで編集中のファイルがあれば状態を確認して閉じます。承認された作業フォルダ（前回GitHubから取得した場所）に移動します。
 
@@ -47,7 +49,7 @@ SOLIDWORKSを起動後、Codexで同じプロジェクトを開き、This comput
 
 > solidworks MCPのstatusを実行して。C#のprotocol、backend、書き込み許可、アセンブリテンプレート設定を確認して。
 
-C#版は `protocol: 2`、`backend: solidworks`、`cad_engine: csharp` を確認。テンプレート設定前は `assembly_template_configured: false` で問題ありません。読み取り・既存アセンブリの編集だけならアセンブリテンプレートは不要です。新規アセンブリを作るときに必要です。
+C#版は `protocol: 3`、`backend: solidworks`、`cad_engine: csharp` を確認。テンプレート設定前は `assembly_template_configured: false` で問題ありません。読み取り・既存アセンブリの編集だけならアセンブリテンプレートは不要です。新規アセンブリを作るときに必要です。
 
 新規ツールが出ないときはCodexを完全に終了して再起動し、入力欄で `/mcp` を確認します（PowerShellではありません）。既存登録を使うため、APIキーやMCP認証トークンを追加発行する必要はありません。
 
@@ -141,7 +143,7 @@ notepad (Join-Path $codexHome "config.toml")
 - `SWBRIDGE_PART_TEMPLATE` と `SWBRIDGE_ASSEMBLY_TEMPLATE` に実際の絶対パス
 - `SWBRIDGE_CAD_ENGINE = "csharp"`
 
-Codexを再起動し、同じローカルプロジェクトのチャット入力欄で「solidworks MCPのstatusを実行して」とお願いします。connected=true、protocol=2、allow_write=true、assembly_template_configured=true なら次に進みます。
+Codexを再起動し、同じローカルプロジェクトのチャット入力欄で「solidworks MCPのstatusを実行して」とお願いします。connected=true、protocol=3、allow_write=true、assembly_template_configured=true なら次に進みます。
 
 **既存アセンブリの読み取りだけなら書き込み設定は不要です。既存の作業コピーを編集するだけなら新しいasmdotの設定も不要です。** 編集を行うときだけ書き込みを許可します。
 
@@ -201,7 +203,7 @@ Codexに依頼：
 
 > 確認した長さの駆動寸法を100mmから120mmに変更し、再構築して実際の値を確認して。保存はまだしないで。
 
-部品の保存を明示してから、アセンブリを開き直して再構築すると、その参照先部品の変更が反映される想定です。**同じ部品ファイルを参照する全てのインスタンスに影響し得ます。** 1個だけ変えたい場合は別部品ファイル・独立コピー・参照の差し替えをSOLIDWORKSで設計してください。アセンブリ文脈内のスケッチ編集や既存部品の参照差し替えはまだMCP未対応です。
+部品の保存を明示してから、アセンブリを開き直して再構築すると、その参照先部品の変更が反映される想定です。**同じ部品ファイルを参照する全てのインスタンスに影響し得ます。** 1個だけ変えたい場合は別部品ファイル・独立コピー・参照の差し替えをSOLIDWORKSで設計してください。アセンブリ文脈内のスケッチ編集はまだMCP未対応ですが、参照差し替えは08のreplace_componentを使用できます。
 
 ### 8-2. 部品の配置変更
 
@@ -289,7 +291,7 @@ C#標準エンジンはSOLIDWORKSの `OpenDoc6`、`GetDocumentDependencies2`、`
 
 | エラーや状態 | 確認すること |
 |---|---|
-| Unknown operation | v0.3.0のソースとC#の再ビルド、Codex再起動、protocol=2 |
+| Unknown operation | v0.4.0のソースとC#の再ビルド、Codex再起動、protocol=3 |
 | assembly_template_configured=false | 新規作成用の.asmdotを保存し、config.tomlに反映 |
 | Read-only mode / Document opened read-only | 承認済みコピーのみ書込許可、SOLIDWORKS上で読み取り専用を閉じて開き直す |
 | Active assembly configuration differs | 現在の実際の構成名を取得して指定 |
@@ -297,7 +299,7 @@ C#標準エンジンはSOLIDWORKSの `OpenDoc6`、`GetDocumentDependencies2`、`
 | Missing / outside-workspace / unresolved references | Pack and Goで参照ごとコピーし、参照先を確認 |
 | Refusing to overwrite | 新規作成・コピーでは未使用名を選ぶ |
 | Requested transform not achieved / Inserted component path or transform does not match | 固定・合致・実際の位置をSOLIDWORKS上で確認。初回は原点に置く。部分挿入されている可能性あり |
-| Mated / Fixed component | 自由に移動できる状態でのみ操作する。合致は手動で確認 |
+| Mated / Fixed component | 自由に移動できる状態でのみ操作する。合致を確認（追加は08参照） |
 | Source has unsaved changes | 承認済みの部品を先に個別保存するか、未保存変更を手動で確認 |
 | Suppression failed | 対象部品・依存合致・再構築エラーを確認。復元できたと表示されても依存状態を確認 |
 | save_assembly failed | 未保存参照部品、PDM権限、ファイル状態、警告を確認 |

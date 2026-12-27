@@ -310,4 +310,4 @@ class SolidWorksBackend:
 
     def _hybrid_only(self,*args,**kwargs):
         raise BridgeError("This operation requires the hybrid C# CAD engine")
-    dependencies=copy_document=create_assembly=add_components=move_component=set_component_suppressed=save_assembly=_hybrid_only
+    dependencies=copy_document=create_assembly=add_components=move_component=set_component_suppressed=save_assembly=advanced=_hybrid_only

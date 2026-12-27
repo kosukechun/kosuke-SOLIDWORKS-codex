@@ -1,4 +1,4 @@
-# 06. ハイブリッド版 v0.3.0
+# 06. ハイブリッド版 v0.4.0
 
 > **初回の接続・作成を行う方は [00 初回チュートリアル](00_first_box_ja.md) を先に参照してください。** ビルドからCodexへの登録、最初の日本語チャットによる箱の作成まで具体的に解説しています。このページは技術者向けの構築・配布リファレンスです。
 
@@ -52,7 +52,7 @@ C#を起動できるかを確認（CAD不要）:
 '{"id":1,"method":"ping","args":{}}' | .\dist\csharp\SolidWorksBridge.exe
 ```
 
-期待値: id=1, ok=true, result.engine=csharp, result.protocol=2（v0.3.0）。
+期待値: id=1, ok=true, result.engine=csharp, result.protocol=3（v0.4.0）。
 
 Cython拡張を確認:
 
@@ -130,7 +130,7 @@ $env:SWBRIDGE_ALLOW_WRITE="0"
 .\scripts\mcp-config.ps1 -LegacyPython
 ```
 
-Pythonのpywin32がCOMを扱う以前の版への互換モード。v0.3.0の新しい依存確認・コピー・アセンブリ生成/編集（追加・移動・抑制・明示保存等）はC#標準版のみ。C#・Cythonコンパイラ不要。MCPとCLIの仕様は同じ。ただしこのモードではCADエンジンはC#ではありません。
+Pythonのpywin32がCOMを扱う以前の版への互換モード。v0.4.0の新しい依存確認・コピー・アセンブリ生成/編集（追加・移動・抑制・明示保存等）はC#標準版のみ。C#・Cythonコンパイラ不要。MCPとCLIの仕様は同じ。ただしこのモードではCADエンジンはC#ではありません。
 
 ## 8. 実装しているC++数値処理
 

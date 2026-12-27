@@ -38,3 +38,11 @@ bindings/kernel.cpp
 *.PRTDOT
 *.ASMDOT
 *.DRWDOT
+
+# Motion video and BOM output (keep data in work/)
+*.avi
+*.AVI
+*.csv
+*.CSV
+*.sldbomtbt
+*.SLDBOMTBT

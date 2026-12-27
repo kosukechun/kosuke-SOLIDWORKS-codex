@@ -1,0 +1,35 @@
+[
+  {
+    "operation": "create_profile",
+    "arguments": {
+      "output": "demo/mock_plate.SLDPRT",
+      "profile": {"shape":"rectangle","width_mm":100,"height_mm":60,"depth_mm":5,"holes":[]}
+    }
+  },
+  {
+    "operation": "create_assembly",
+    "arguments": {"output":"demo/mock_assembly.SLDASM"}
+  },
+  {
+    "operation": "add_components",
+    "arguments": {
+      "expected_document":"demo/mock_assembly.SLDASM",
+      "expected_configuration":"Default",
+      "components":[
+        {"path":"demo/mock_plate.SLDPRT","x_mm":0,"y_mm":0,"z_mm":0},
+        {"path":"demo/mock_plate.SLDPRT","x_mm":120,"y_mm":0,"z_mm":0}
+      ]
+    }
+  },
+  {
+    "operation": "move_component",
+    "arguments": {
+      "expected_document":"demo/mock_assembly.SLDASM","expected_configuration":"Default",
+      "component_name":"mock_plate-2","x_mm":150,"y_mm":0,"z_mm":0
+    }
+  },
+  {
+    "operation": "list_components",
+    "arguments": {"expected_document":"demo/mock_assembly.SLDASM","limit":100}
+  }
+]

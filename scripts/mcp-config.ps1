@@ -8,7 +8,8 @@ param(
     [switch]$LegacyPython,
     [switch]$PythonNet,
     [switch]$RequireNative,
-    [string]$CSharpWorker = ""
+    [string]$CSharpWorker = "",
+    [string]$AssemblyTemplate = ""
 )
 $ErrorActionPreference = "Stop"
 $Root = Split-Path -Parent $PSScriptRoot
@@ -51,4 +52,8 @@ if ($PartTemplate) {
 if ($ComsolExe) {
     $ComsolExe = (Resolve-Path $ComsolExe).Path
     "SWBRIDGE_COMSOL_EXE = $(ConvertTo-TomlString $ComsolExe)"
+}
+if ($AssemblyTemplate) {
+    $AssemblyTemplate = (Resolve-Path $AssemblyTemplate).Path
+    "SWBRIDGE_ASSEMBLY_TEMPLATE = $(ConvertTo-TomlString $AssemblyTemplate)"
 }

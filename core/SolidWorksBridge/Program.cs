@@ -30,11 +30,11 @@ public sealed class BridgeSession : IDisposable
     private readonly BlockingCollection<Work> queue = new();
     private readonly Thread thread;
     private int disposed;
-    public BridgeSession(string workspace, bool allowWrite, string? partTemplate)
+    public BridgeSession(string workspace, bool allowWrite, string? partTemplate, string? assemblyTemplate=null)
     {
         thread = new Thread(() =>
         {
-            var backend = new CadBridge(workspace, allowWrite, partTemplate);
+            var backend = new CadBridge(workspace, allowWrite, partTemplate, assemblyTemplate);
             foreach (var work in queue.GetConsumingEnumerable())
             {
                 try { work.Completion.SetResult(backend.Handle(work.Json)); }
@@ -85,16 +85,18 @@ internal static class Rot
     }
 }
 
-internal sealed class CadBridge
+internal sealed partial class CadBridge
 {
     private readonly string workspace;
     private readonly bool allowWrite;
     private readonly string? partTemplate;
-    public CadBridge(string? workspace=null, bool? allowWrite=null, string? partTemplate=null)
+    private readonly string? assemblyTemplate;
+    public CadBridge(string? workspace=null, bool? allowWrite=null, string? partTemplate=null, string? assemblyTemplate=null)
     {
         this.workspace=Path.GetFullPath(workspace??Environment.GetEnvironmentVariable("SWBRIDGE_WORKSPACE")??"work");
         this.allowWrite=allowWrite??(Environment.GetEnvironmentVariable("SWBRIDGE_ALLOW_WRITE")=="1");
         this.partTemplate=partTemplate??Environment.GetEnvironmentVariable("SWBRIDGE_PART_TEMPLATE");
+        this.assemblyTemplate=assemblyTemplate??Environment.GetEnvironmentVariable("SWBRIDGE_ASSEMBLY_TEMPLATE");
     }
     private string Workspace => workspace;
     private static string Str(JsonElement obj, string key) => obj.GetProperty(key).GetString()
@@ -142,8 +144,11 @@ internal sealed class CadBridge
     private static Dictionary<string, object?> Identity(dynamic doc, string? knownPath = null)
     {
         string path = (string)doc.GetPathName();
-        return new() { ["title"] = (string)doc.GetTitle(), ["path"] = path,
-                      ["type"] = DocKind(knownPath ?? path) };
+        var kind=DocKind(knownPath ?? path);
+        var result=new Dictionary<string,object?> { ["title"] = (string)doc.GetTitle(), ["path"] = path,
+                      ["type"] = kind, ["actual_read_only"]=(bool)doc.IsOpenedReadOnly() };
+        if(kind!="drawing") result["configuration"]=ActiveConfig((object)doc);
+        return result;
     }
     private dynamic Active(dynamic app, string? expected = null, bool part = false, bool write = false)
     {
@@ -158,7 +163,7 @@ internal sealed class CadBridge
         if (write)
         {
             RequireWrite();
-            if ((bool)doc.IsOpenedReadOnly()) throw new InvalidOperationException("Part opened read-only");
+            if ((bool)doc.IsOpenedReadOnly()) throw new InvalidOperationException("Document opened read-only");
         }
         return doc;
     }
@@ -195,7 +200,7 @@ internal sealed class CadBridge
     private Dictionary<string, object?> SaveAs(dynamic doc, string path)
     {
         RequireWrite();
-        path = Within(path, fresh:true, extensions:new[]{".sldprt",".step",".stp",".stl",".pdf"});
+        path = Within(path, fresh:true, extensions:new[]{".sldprt",".sldasm",".step",".stp",".stl",".pdf"});
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         int errors = 0, warnings = 0;
         doc.ClearSelection2(true);
@@ -208,13 +213,30 @@ internal sealed class CadBridge
     {
         string path = Within(Str(a,"path"), exists:true, extensions:new[]{".sldprt",".sldasm",".slddrw"});
         bool readOnly = a.GetProperty("read_only").GetBoolean();
-        if (!readOnly) { RequireWrite(); if (DocCode(path)!=1) throw new InvalidOperationException("Editable open only for parts"); }
+        if (!readOnly) { RequireWrite(); if (DocCode(path)==3) throw new InvalidOperationException("Editable open only for parts and assemblies"); }
+        RequireLocal(DiskDependencies((object)app,path));
         int errors=0, warnings=0;
         dynamic? doc = app.OpenDoc6(path,DocCode(path),1|(readOnly?2:0),"",ref errors,ref warnings);
         if (doc is null || errors != 0) throw new IOException($"OpenDoc6 failed: errors={errors}, warnings={warnings}");
+        if(!SamePath((string)doc.GetPathName(),path)) throw new InvalidOperationException("Opened document differs from requested path");
+        if(DocCode(path)==2) CheckAssemblyReferences((object)doc);
+        else RequireLocal(ParseDependencies((object?)doc.GetDependencies2(true,false,false)));
+        bool actualReadOnly=(bool)doc.IsOpenedReadOnly();
+        if(!readOnly && actualReadOnly) throw new InvalidOperationException("Document is opened read-only; reopen approved copy manually");
+        // OpenDoc6 does not always activate existing docs. Activate explicitly without an automatic rebuild.
+        int activation=0;
+        dynamic? active=app.ActiveDoc;
+        if(active is null || string.IsNullOrEmpty((string)active.GetPathName()) || !SamePath((string)active.GetPathName(),path))
+            {
+            app.ActivateDoc3(Path.GetFileName(path),false,1,ref activation);
+            active=app.ActiveDoc;
+        }
+        bool isActive=active is not null && !string.IsNullOrEmpty((string)active.GetPathName()) && SamePath((string)active.GetPathName(),path);
         Dictionary<string,object?> r = Identity(doc);
-        r["warnings"]=warnings; r["requested_read_only"]=readOnly;
-        r["note"]="Activate manually if not active; existing open state may differ";
+        r["warnings"]=warnings; r["requested_read_only"]=readOnly; r["actual_read_only"]=actualReadOnly;
+        r["active"]=isActive; r["activation_code"]=activation;
+        if(DocCode(path)!=3) r["configuration"]=ActiveConfig(doc);
+        r["note"]=isActive ? "Check warnings; already open document may retain its prior read-only state" : "Activate exact document manually before further tools";
         return r;
     }
     private object ListFeatures(dynamic doc, int limit)
@@ -261,6 +283,7 @@ internal sealed class CadBridge
         {
             if (!(bool)doc.ShowConfiguration2(name) || !(bool)doc.EditRebuild3() || ActiveConfig(doc)!=name)
                 throw new InvalidOperationException("Activation/rebuild failed");
+            if(DocCode((string)doc.GetPathName())==2) CheckAssemblyReferences((object)doc);
         }
         catch (Exception ex)
         {
@@ -370,28 +393,45 @@ internal sealed class CadBridge
     }
     private object Execute(string method,JsonElement a)
     {
-        if (method=="ping") return new {protocol=1,engine="csharp",transport="local"};
+        if (method=="ping") return new {protocol=2,engine="csharp",transport="local"};
         dynamic app=Rot.SolidWorks();
-        if (method=="status") return new {connected=true,backend="solidworks",engine="csharp",revision=(string)app.RevisionNumber()};
+        if (method=="status") return new {connected=true,backend="solidworks",engine="csharp",revision=(string)app.RevisionNumber(),protocol=2,assembly_template_configured=!string.IsNullOrEmpty(assemblyTemplate)&&File.Exists(assemblyTemplate)&&Path.GetExtension(assemblyTemplate).Equals(".asmdot",StringComparison.OrdinalIgnoreCase)};
         if (method=="active") return Identity((object)Active(app));
         if (method=="open_model") return Open(app,a);
         if (method=="create_profile") return CreateProfile(app,a);
+        if (method=="dependencies") return Dependencies(app,a);
+        if (method=="copy_document") return CopyDocument(app,a);
+        if (method=="create_assembly") return CreateAssembly(app,a);
+        if (method=="add_components") return InsertComponents(app,a);
+        if (method=="move_component") return MoveComponent(app,a);
+        if (method=="set_component_suppressed") return SetComponentSuppressed(app,a);
+        if (method=="save_assembly") return SaveAssembly(app,a);
         // Explicit allowlist; no reflection, arbitrary macro, or shell execution.
         var writes=new HashSet<string>{"set_dimension","rebuild","save","switch_configuration"};
         if (writes.Contains(method)) RequireWrite();
         if (method=="export") RequireWrite();
-        dynamic doc=Active(app,Str(a,"path"),part:writes.Contains(method)||method=="get_dimension",write:writes.Contains(method));
+        dynamic doc=Active(app,Str(a,"path"),part:method=="set_dimension"||method=="save"||method=="get_dimension",write:writes.Contains(method));
+        if (writes.Contains(method) && DocCode((string)doc.GetPathName())==3) throw new InvalidOperationException("Part or assembly required");
+        // Do not operate on content whose loaded references are outside the workspace.
+        // Component listing itself reports unavailable references without opening them.
+        if(method!="components" && method!="configuration_names")
+        {
+            if(DocCode((string)doc.GetPathName())==2) CheckAssemblyReferences((object)doc);
+            else RequireLocal(ParseDependencies((object?)doc.GetDependencies2(true,false,false)));
+        }
         int Limit() { int n=a.GetProperty("limit").GetInt32(); if(n<1||n>1000)throw new ArgumentException("limit must be 1..1000"); return n; }
         switch(method)
         {
             case "features": return ListFeatures(doc,Limit());
             case "dimensions": return ListDimensions(doc,Limit());
             case "configuration_names": return new {names=AsArray((object?)doc.GetConfigurationNames()).Select(x=>Convert.ToString(x)).ToArray(),active=ActiveConfig(doc)};
-            case "switch_configuration": return SwitchConfig(doc,Str(a,"name"));
+            case "switch_configuration":
+                if(DocCode((string)doc.GetPathName())==2) RequireLocal(DiskDependencies((object)app,(string)doc.GetPathName()));
+                return SwitchConfig(doc,Str(a,"name"));
             case "components":
                 if (DocCode((string)doc.GetPathName())!=2) throw new InvalidOperationException("Assembly required");
-                var comps=AsArray((object?)doc.GetComponents(false));
-                return new {components=comps.Take(Limit()).Select(o=>{dynamic c=o;return new {name=(string)c.Name2,configuration=(string)c.ReferencedConfiguration};}).ToArray(),truncated=comps.Length>Limit()};
+                return ListAssemblyComponents(doc,Limit(),a.TryGetProperty("offset",out var off)?off.GetInt32():0,
+                    a.TryGetProperty("top_level_only",out var top)&&top.GetBoolean());
             case "mass":
                 if(DocCode((string)doc.GetPathName())==3)throw new InvalidOperationException("Part or assembly required");
                 return Mass(doc);

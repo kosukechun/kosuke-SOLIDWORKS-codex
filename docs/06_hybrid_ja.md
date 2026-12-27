@@ -1,4 +1,4 @@
-# 06. ハイブリッド版 v0.2.0
+# 06. ハイブリッド版 v0.3.0
 
 > **初回の接続・作成を行う方は [00 初回チュートリアル](00_first_box_ja.md) を先に参照してください。** ビルドからCodexへの登録、最初の日本語チャットによる箱の作成まで具体的に解説しています。このページは技術者向けの構築・配布リファレンスです。
 
@@ -52,7 +52,7 @@ C#を起動できるかを確認（CAD不要）:
 '{"id":1,"method":"ping","args":{}}' | .\dist\csharp\SolidWorksBridge.exe
 ```
 
-期待値: id=1, ok=true, result.engine=csharp。
+期待値: id=1, ok=true, result.engine=csharp, result.protocol=2（v0.3.0）。
 
 Cython拡張を確認:
 
@@ -71,6 +71,8 @@ Cython拡張を確認:
 表示されたTOMLを %USERPROFILE%\.codex\config.toml の既存solidworksブロックと置換し、Codexを再起動。最初は読み取り専用。PC内のこのプロジェクトをCodexで開いてThis computer / Localを選び、新規チャットを開く。Codexの通常のメッセージ入力欄に「solidworks MCPのstatusを実行して」と入力して送信する。PowerShellではなくCodexのチャット。
 
 statusの期待値: backend=solidworks, engine=csharp, cad_engine=csharp, geometry_engine=cython-cpp。Cython未構築でRequireNativeを外した場合は geometry_engine=python と表示する。
+
+新規アセンブリ作成には空の.asmdotを作り、`-AssemblyTemplate` を追加。既存アセンブリ編集には不要です。詳しくは[07](07_assembly_ja.md)。
 
 書込を許可する場合:
 
@@ -128,7 +130,7 @@ $env:SWBRIDGE_ALLOW_WRITE="0"
 .\scripts\mcp-config.ps1 -LegacyPython
 ```
 
-Pythonのpywin32がCOMを扱う前回版への互換モード。C#・Cythonコンパイラ不要。MCPとCLIの仕様は同じ。ただしこのモードではCADエンジンはC#ではありません。
+Pythonのpywin32がCOMを扱う以前の版への互換モード。v0.3.0の新しい依存確認・コピー・アセンブリ生成/編集（追加・移動・抑制・明示保存等）はC#標準版のみ。C#・Cythonコンパイラ不要。MCPとCLIの仕様は同じ。ただしこのモードではCADエンジンはC#ではありません。
 
 ## 8. 実装しているC++数値処理
 
@@ -149,6 +151,7 @@ native/test_kernel.cppはC++のみの回帰テスト（速度ベンチマーク�
 | SWBRIDGE_WORKSPACE | 作業範囲 |
 | SWBRIDGE_ALLOW_WRITE | 0 / 1 |
 | SWBRIDGE_PART_TEMPLATE | 空の.prtdot |
+| SWBRIDGE_ASSEMBLY_TEMPLATE | 空の.asmdot（新規アセンブリ用） |
 | SWBRIDGE_COMSOL_EXE | comsolbatch.exeの絶対パス |
 
 ## 10. 開発・検証

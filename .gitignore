@@ -30,3 +30,11 @@ build/
 *.exp
 *.pdb
 bindings/kernel.cpp
+
+# CAD templates and generated analysis artefacts
+*.prtdot
+*.asmdot
+*.drwdot
+*.PRTDOT
+*.ASMDOT
+*.DRWDOT

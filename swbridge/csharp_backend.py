@@ -78,7 +78,8 @@ class PythonNetTransport:
                 clr.AddReference(str(self.assembly))
                 from Kosuke.Cad import BridgeSession
                 self.session=BridgeSession(str(self.settings.workspace.resolve()),self.settings.allow_write,
-                                           str(self.settings.part_template) if self.settings.part_template else None)
+                                           str(self.settings.part_template) if self.settings.part_template else None,
+                                           str(self.settings.assembly_template) if self.settings.assembly_template else None)
             except Exception as exc:
                 raise BridgeError("Python.NET could not load the C# worker. Check .NET 8 runtime and matching architecture; stdio is also supported.") from exc
         return str(self.session.Invoke(message))
@@ -113,7 +114,8 @@ class CSharpBackend:
         command=[str(exe)] if exe.suffix.lower()==".exe" else ["dotnet",str(exe)]
         env={**os.environ,"SWBRIDGE_WORKSPACE":str(self.settings.workspace.resolve()),
              "SWBRIDGE_ALLOW_WRITE":"1" if self.settings.allow_write else "0",
-             "SWBRIDGE_PART_TEMPLATE":str(self.settings.part_template or "")}
+             "SWBRIDGE_PART_TEMPLATE":str(self.settings.part_template or ""),
+             "SWBRIDGE_ASSEMBLY_TEMPLATE":str(self.settings.assembly_template or "")}
         return StdioTransport(command,env,timeout=self.settings.worker_timeout_sec)
 
     def _call(self,method,**args):
@@ -155,8 +157,8 @@ class CSharpBackend:
         return self._call("configuration_names",path=str(path))
     def switch_configuration(self,path,name):
         return self._call("switch_configuration",path=str(path),name=name)
-    def components(self,path,limit):
-        return self._call("components",path=str(path),limit=limit)
+    def components(self,path,limit,offset=0,top_level_only=False):
+        return self._call("components",path=str(path),limit=limit,offset=offset,top_level_only=top_level_only)
     def mass(self,path):
         return self._call("mass",path=str(path))
     def create_profile(self,path,profile):
@@ -169,3 +171,17 @@ class CSharpBackend:
         return self._call("save",path=str(path))
     def export(self,path,target):
         return self._call("export",path=str(path),target=str(target))
+    def dependencies(self,path):
+        return self._call("dependencies",path=str(path))
+    def copy_document(self,source,target):
+        return self._call("copy_document",path=str(source),target=str(target))
+    def create_assembly(self,path):
+        return self._call("create_assembly",path=str(path))
+    def add_components(self,path,configuration,components):
+        return self._call("add_components",path=str(path),configuration=configuration,components=components)
+    def move_component(self,path,configuration,name,x_mm,y_mm,z_mm):
+        return self._call("move_component",path=str(path),configuration=configuration,name=name,x_mm=x_mm,y_mm=y_mm,z_mm=z_mm)
+    def set_component_suppressed(self,path,configuration,name,suppressed):
+        return self._call("set_component_suppressed",path=str(path),configuration=configuration,name=name,suppressed=suppressed)
+    def save_assembly(self,path,configuration):
+        return self._call("save_assembly",path=str(path),configuration=configuration)

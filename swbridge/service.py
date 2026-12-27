@@ -4,8 +4,11 @@ from math import isfinite, radians
 from threading import RLock
 from functools import wraps
 import csv
+import os
+import stat
+from typing import Annotated
 from typing import Literal
-from pydantic import validate_call, ConfigDict
+from pydantic import validate_call, ConfigDict, Field
 from .config import Settings, BridgeError
 from .backend import CADBackend, MockBackend
 from .solidworks import SolidWorksBackend
@@ -13,12 +16,17 @@ from .csharp_backend import CSharpBackend
 from . import native_kernel
 from .geometry import Profile, flange_profile
 from .analysis import grid, make_case
+from .assembly import ComponentPlacement
 
 CAD_EXT=(".sldprt",".sldasm",".slddrw")
+MODEL_EXT=(".sldprt",".sldasm")
+PositionMM=Annotated[float, Field(ge=-1e6,le=1e6)]
 TOOLS=("status","active_document","open_document","list_features","list_dimensions","get_dimension",
        "list_configurations","switch_configuration","list_components","mass_properties","preview_profile","create_profile",
        "create_flange","set_dimension","rebuild","save_part","export_model","sweep_dimension",
-       "plan_grid","prepare_analysis_case")
+       "plan_grid","prepare_analysis_case",
+       "list_cad_files","document_dependencies","copy_document","create_assembly","add_components",
+       "move_component","set_component_suppressed","save_assembly")
 
 def operation(fn):
     """Serializes operations and validates CLI/Python inputs as well as MCP inputs."""
@@ -53,6 +61,16 @@ class Service:
     def _model(self,path,part=False):
         return self.settings.path(path,suffixes=(".sldprt",) if part else CAD_EXT,
                                   exists=self.settings.backend!="mock")
+    def _assembly_capable(self):
+        if self.settings.backend == "solidworks" and self.settings.cad_engine != "csharp":
+            raise BridgeError("This operation requires the hybrid C# CAD engine; rebuild/reconfigure it.")
+    def _assembly(self,path):
+        self._assembly_capable()
+        return self.settings.path(path,suffixes=(".sldasm",),exists=self.settings.backend!="mock")
+    def _part_or_assembly(self,path):
+        p=self.settings.path(path,suffixes=MODEL_EXT,exists=self.settings.backend!="mock")
+        if p.suffix.lower()==".sldasm": self._assembly_capable()
+        return p
     def _limit(self,limit):
         if not 1<=limit<=1000:
             raise BridgeError("limit must be 1..1000")
@@ -75,12 +93,12 @@ class Service:
 
     @operation
     def open_document(self,path:str,read_only:bool=True)->dict:
-        """Open a workspace model; read-only by default. Referenced assembly files may also load."""
+        """Open an explicitly selected saved workspace CAD file. Read-only by default; checks real path and reports active/read-only state (C#)."""
+        p=self._model(path)
         if not read_only:
             self.settings.require_write()
-            if Path(path).suffix.lower()!=".sldprt":
-                raise BridgeError("Editable open currently supports standalone parts only")
-        return self.cad.open_model(self._model(path),read_only)
+            self._part_or_assembly(path)
+        return self.cad.open_model(p,read_only)
 
     @operation
     def list_features(self,expected_document:str,limit:int=200)->dict:
@@ -104,14 +122,18 @@ class Service:
 
     @operation
     def switch_configuration(self,expected_document:str,name:str)->dict:
-        """Activate an existing part configuration and rebuild. Does not save."""
+        """Activate an existing part or assembly configuration and rebuild. Does not save."""
         self.settings.require_write()
-        return self.cad.switch_configuration(self._model(expected_document,True),name)
+        return self.cad.switch_configuration(self._part_or_assembly(expected_document),name)
 
     @operation
-    def list_components(self,expected_document:str,limit:int=200)->dict:
-        """Inspect assembly component instance names and referenced configurations."""
-        return self.cad.components(self._model(expected_document),self._limit(limit))
+    def list_components(self,expected_document:str,limit:int=200,
+                        offset:Annotated[int,Field(ge=0,le=1000000)]=0,top_level_only:bool=False)->dict:
+        """Inspect assembly instances including nested references, with pagination. C# reports positions (mm), fixed/suppression state and source paths when available."""
+        path=self.settings.path(expected_document,suffixes=(".sldasm",),exists=self.settings.backend!="mock")
+        if self.settings.backend=="solidworks" and self.settings.cad_engine=="python" and (offset or top_level_only):
+            self._assembly_capable()
+        return self.cad.components(path,self._limit(limit),offset,top_level_only)
 
     @operation
     def mass_properties(self,expected_document:str)->dict:
@@ -145,9 +167,9 @@ class Service:
 
     @operation
     def rebuild(self,expected_document:str)->dict:
-        """Rebuild active part; does not save."""
+        """Rebuild active part or assembly; does not save."""
         self.settings.require_write()
-        return self.cad.rebuild(self._model(expected_document,True))
+        return self.cad.rebuild(self._part_or_assembly(expected_document))
 
     @operation
     def save_part(self,expected_document:str)->dict:
@@ -162,6 +184,104 @@ class Service:
         path=self._model(expected_document)
         target=self.settings.path(output,suffixes=(".step",".stp",".stl",".pdf"),new=True)
         return self.cad.export(path,target)
+
+    @operation
+    def list_cad_files(self,folder:str=".",limit:int=100,recursive:bool=False)->dict:
+        """List approved workspace CAD filenames only. No file content, no outside folders; choose recursion explicitly."""
+        self._limit(limit)
+        root=self.settings.workspace.resolve()
+        start=root if folder=="." else self.settings.path(folder)
+        if not start.is_dir():
+            raise BridgeError("Workspace folder not found")
+        # Do not descend into symlinks or Windows junctions/reparse points.
+        def safe(p):
+            try:
+                st=p.lstat()
+                return not p.is_symlink() and not (getattr(st,"st_file_attributes",0)&getattr(stat,"FILE_ATTRIBUTE_REPARSE_POINT",0x400)) and p.resolve().is_relative_to(root)
+            except OSError:
+                return False
+        if folder!=".":
+            raw=root/Path(folder)
+            if any(not safe(q) for q in [raw,*[p for p in raw.parents if p.is_relative_to(root) and p!=root]]):
+                raise BridgeError("Linked workspace folders are not supported")
+        rows=[]; scanned=0; truncated=False
+        for directory,dirs,files in os.walk(start,followlinks=False):
+            current=Path(directory)
+            if not recursive: dirs[:]=[]
+            else: dirs[:]=sorted(d for d in dirs if safe(current/d))
+            scanned+=len(dirs)
+            for name in sorted(files):
+                scanned+=1
+                if scanned>20000:
+                    truncated=True; break
+                p=current/name
+                if p.suffix.lower() not in CAD_EXT or not safe(p) or not p.is_file():
+                    continue
+                if len(rows)==limit:
+                    truncated=True; break
+                rows.append({"path":p.relative_to(root).as_posix(),"type":{".sldprt":"part",".sldasm":"assembly",".slddrw":"drawing"}[p.suffix.lower()]})
+            if truncated or scanned>20000:
+                truncated=True; break
+        return {"files":rows,"truncated":truncated,"folder":start.relative_to(root).as_posix(),"recursive":recursive}
+
+    @operation
+    def document_dependencies(self,path:str)->dict:
+        """Inspect saved SOLIDWORKS references before opening. Reports missing/outside-workspace references without exposing their paths."""
+        self._assembly_capable()
+        return self.cad.dependencies(self._model(path))
+
+    @operation
+    def copy_document(self,source:str,output:str)->dict:
+        """Copy a saved standalone part or assembly file to a NEW name in its same folder. Assembly references remain shared; not Pack and Go. No unsaved changes copied."""
+        self.settings.require_write()
+        self._assembly_capable()
+        original=self.settings.path(source,suffixes=MODEL_EXT,exists=self.settings.backend!="mock")
+        target=self.settings.path(output,suffixes=(original.suffix.lower(),),new=True)
+        if target.parent!=original.parent:
+            raise BridgeError("Copy must remain in the same folder; use SOLIDWORKS Pack and Go for independent references")
+        return self.cad.copy_document(original,target)
+
+    @operation
+    def create_assembly(self,output:str)->dict:
+        """Create a NEW empty SLDASM from the configured blank assembly template and save it. Add components separately."""
+        self.settings.require_write()
+        self._assembly_capable()
+        path=self.settings.path(output,suffixes=(".sldasm",),new=True)
+        return self.cad.create_assembly(path)
+
+    @operation
+    def add_components(self,expected_document:str,expected_configuration:str,
+                       components:Annotated[list[ComponentPlacement],Field(min_length=1,max_length=50)])->dict:
+        """Add external saved parts/subassemblies to the exact active assembly/configuration, at absolute XYZ mm, identity rotation. Does not save or create mates. All sources must be in workspace."""
+        self.settings.require_write()
+        assembly=self._assembly(expected_document)
+        placements=[]
+        for c in components:
+            source=self.settings.path(c.path,suffixes=MODEL_EXT,exists=self.settings.backend!="mock")
+            if source==assembly:
+                raise BridgeError("Cannot insert an assembly into itself")
+            placements.append({**c.model_dump(),"path":str(source)})
+        return self.cad.add_components(assembly,expected_configuration,placements)
+
+    @operation
+    def move_component(self,expected_document:str,expected_configuration:str,component_name:str,
+                       x_mm:PositionMM,y_mm:PositionMM,z_mm:PositionMM)->dict:
+        """Move an exact free, resolved, unmated top-level component to absolute XYZ mm; preserve rotation. No save; fixed/mated components refused."""
+        self.settings.require_write()
+        return self.cad.move_component(self._assembly(expected_document),expected_configuration,component_name,x_mm,y_mm,z_mm)
+
+    @operation
+    def set_component_suppressed(self,expected_document:str,expected_configuration:str,
+                                 component_name:str,suppressed:bool)->dict:
+        """Suppress or resolve an exact external top-level part in the active assembly configuration. No deletion or save; mates may be affected."""
+        self.settings.require_write()
+        return self.cad.set_component_suppressed(self._assembly(expected_document),expected_configuration,component_name,suppressed)
+
+    @operation
+    def save_assembly(self,expected_document:str,expected_configuration:str)->dict:
+        """Explicitly save only the active approved assembly copy, not its referenced part documents. Requires user authorization."""
+        self.settings.require_write()
+        return self.cad.save_assembly(self._assembly(expected_document),expected_configuration)
 
     @operation
     def sweep_dimension(self,expected_document:str,name:str,values:list[float],

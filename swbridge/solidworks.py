@@ -158,14 +158,14 @@ class SolidWorksBackend:
                 raise BridgeError(f"Configuration switch failed, rollback={restored}; inspect model") from exc
             return {"previous":old,"active":name,"rebuilt":True,"saved":False}
 
-    def components(self,path,limit):
+    def components(self,path,limit,offset=0,top_level_only=False):
         with self.session() as app:
             doc=self._doc(app,path)
             if self._identity(doc)["type"]!="assembly":
                 raise BridgeError("Assembly required")
-            components=self.call(doc,"GetComponents",False) or ()
+            components=self.call(doc,"GetComponents",top_level_only) or ()
             return {"components":[{"name":str(c.Name2),"configuration":str(c.ReferencedConfiguration)}
-                                  for c in components[:limit]],"truncated":len(components)>limit}
+                                  for c in components[offset:offset+limit]],"truncated":len(components)>offset+limit,"count":len(components),"offset":offset}
 
     def mass(self,path):
         with self.session() as app:
@@ -307,3 +307,7 @@ class SolidWorksBackend:
             if (target.suffix.lower()==".pdf") != (kind=="drawing"):
                 raise BridgeError("PDF requires a drawing; STEP/STL requires a part or assembly")
             return self._save_as(doc,target)
+
+    def _hybrid_only(self,*args,**kwargs):
+        raise BridgeError("This operation requires the hybrid C# CAD engine")
+    dependencies=copy_document=create_assembly=add_components=move_component=set_component_suppressed=save_assembly=_hybrid_only

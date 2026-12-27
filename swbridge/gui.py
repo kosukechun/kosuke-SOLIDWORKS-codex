@@ -10,6 +10,19 @@ from .cli import invoke
 EXAMPLES={
     "status":{},
     "active_document":{},
+    "list_cad_files":{"folder":".","limit":100,"recursive":True},
+    "open_document":{"path":"demo/assembly.SLDASM","read_only":True},
+    "document_dependencies":{"path":"demo/assembly.SLDASM"},
+    "copy_document":{"source":"demo/plate.SLDPRT","output":"demo/plate_copy.SLDPRT"},
+    "create_assembly":{"output":"demo/assembly.SLDASM"},
+    "list_components":{"expected_document":"demo/assembly.SLDASM","limit":100},
+    "add_components":{"expected_document":"demo/assembly.SLDASM","expected_configuration":"Default",
+                      "components":[{"path":"demo/plate.SLDPRT","x_mm":0,"y_mm":0,"z_mm":0}]},
+    "move_component":{"expected_document":"demo/assembly.SLDASM","expected_configuration":"Default",
+                      "component_name":"plate-2","x_mm":120,"y_mm":0,"z_mm":0},
+    "set_component_suppressed":{"expected_document":"demo/assembly.SLDASM","expected_configuration":"Default",
+                                "component_name":"plate-2","suppressed":True},
+    "save_assembly":{"expected_document":"demo/assembly.SLDASM","expected_configuration":"Default"},
     "list_features":{"expected_document":"practice.SLDPRT","limit":200},
     "list_dimensions":{"expected_document":"practice.SLDPRT","limit":200},
     "mass_properties":{"expected_document":"practice.SLDPRT"},
@@ -21,7 +34,8 @@ EXAMPLES={
     "export_model":{"expected_document":"practice.SLDPRT","output":"demo/practice.step"},
 }
 WRITE={"create_profile","create_flange","set_dimension","switch_configuration","rebuild","save_part",
-       "export_model","sweep_dimension","prepare_analysis_case"}
+       "export_model","sweep_dimension","prepare_analysis_case","copy_document","create_assembly","add_components",
+       "move_component","set_component_suppressed","save_assembly"}
 
 def main():
     settings=Settings.from_env()

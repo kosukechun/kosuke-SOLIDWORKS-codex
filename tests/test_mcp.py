@@ -26,5 +26,33 @@ class TransportTests(unittest.IsolatedAsyncioTestCase):
                     r=await session.call_tool("set_dimension",{"expected_document":"demo.SLDPRT","name":"depth@MockExtrude","value":2,"unit":"mm"})
                     self.assertTrue(r.isError)
 
+    async def test_assembly_mock_stdio(self):
+        # Exercise the real MCP wire protocol in one persistent simulated session.
+        # No CAD files are produced and no actual COM APIs are called.
+        with tempfile.TemporaryDirectory() as tmp:
+            env=dict(os.environ,SWBRIDGE_BACKEND="mock",SWBRIDGE_WORKSPACE=tmp,SWBRIDGE_ALLOW_WRITE="1")
+            params=StdioServerParameters(command=sys.executable,args=["-m","swbridge.server"],
+                                         env=env,cwd=str(Path(__file__).resolve().parents[1]))
+            async with stdio_client(params) as (read,write):
+                async with ClientSession(read,write) as session:
+                    await session.initialize()
+                    steps=[
+                        ("create_profile",{"output":"test.SLDPRT","profile":{"shape":"rectangle","width_mm":10,"height_mm":20,"depth_mm":5}}),
+                        ("create_assembly",{"output":"test.SLDASM"}),
+                        ("add_components",{"expected_document":"test.SLDASM","expected_configuration":"Default",
+                                           "components":[{"path":"test.SLDPRT"},{"path":"test.SLDPRT","x_mm":30}]}),
+                        ("move_component",{"expected_document":"test.SLDASM","expected_configuration":"Default",
+                                           "component_name":"test-2","x_mm":50,"y_mm":0,"z_mm":0}),
+                        ("set_component_suppressed",{"expected_document":"test.SLDASM","expected_configuration":"Default",
+                                                     "component_name":"test-2","suppressed":True}),
+                        ("list_components",{"expected_document":"test.SLDASM","offset":1,"limit":1}),
+                    ]
+                    for name,args in steps:
+                        r=await session.call_tool(name,args)
+                        self.assertFalse(r.isError,msg=f"{name}: {r.content}")
+                    self.assertIn("test-2",str(r.content))
+                    self.assertIn("simulation_only",str(r.content))
+                    self.assertFalse((Path(tmp)/"test.SLDASM").exists())
+
 if __name__=="__main__":
     unittest.main()

@@ -8,6 +8,8 @@ def build_server(service:Service)->FastMCP:
     mcp=FastMCP("Kosuke SOLIDWORKS",instructions=(
         "Use only approved practice copies in the workspace. Check status and active_document first. "
         "Read before write; ask the user before editing, saving or running sweeps. "
+        "For existing assembly files inspect dependencies, use independent Pack and Go practice copies, and use exact active assembly/configuration/instance names. "
+        "Creating a part changes the active document: reopen the intended assembly editable before insertion. Never save references implicitly. "
         "Use explicit units and exact document/dimension names. Verify results in SOLIDWORKS. "
         "Mock is simulation only; analysis case manifests do not solve physics."))
     for name in TOOLS:

@@ -2,7 +2,7 @@
 
 > **まだ接続していない方は [00 初回チュートリアル](00_first_box_ja.md) から。** インストール、ログイン、トークン、Codexでどこに入力するか、初回の3Dモデルの作成まで説明しています。
 
-> v0.2.0: ツール仕様は維持。標準の実CAD操作はC# workerに移行した。Python.NET方式とC++ Cython拡張の設定、Python GUIの起動は[06](06_hybrid_ja.md)を参照。
+> v0.3.0: 標準のC# workerに既存ファイル確認・アセンブリ作成編集を追加。[07 アセンブリ操作](07_assembly_ja.md)に初回手順とチャット例があります。Python.NET方式とC++ Cython拡張の設定、Python GUIの起動は[06](06_hybrid_ja.md)を参照。
 
 ## 基本ルール
 
@@ -11,32 +11,40 @@
 - 寸法値は作成用がmm、既存の寸法取得はSI（長さm、角度rad）。set_dimension / sweep_dimensionは mm / deg / si を明示。角度/長さを間違えない。
 - 模擬モードでは実ファイルの読み書き・出力不可。実CADの結果を意味しない。
 - 実作業中に別の部品やコンフィギュレーションに切り替えない。同じSOLIDWORKSを複数Codexプロセスで同時に操作しない。
-- ファイル作成は原則上書き禁止。save_partだけ既存の作業用パーツを上書き保存。書き込みモードは各チャットで保存の意図を確認して使う。ツール説明上の確認要求であり、人間承認の強制は別途Codexの承認設定で行う。
+- ファイル作成は原則上書き禁止。save_partとsave_assemblyだけ対象の既存作業コピーを明示保存。書き込みモードは各チャットで保存の意図を確認して使う。ツール説明上の確認要求であり、人間承認の強制は別途Codexの承認設定で行う。
 
-## 全MCPツール一覧（20個）
+## 全MCPツール一覧（28個）
 
 | ツール | 主な引数 | 内容 | 書込モード |
 |---|---|---|---|
 | status | なし | COMバージョン/モック/設定 | 不要 |
 | active_document | なし | アクティブモデルの識別 | 不要 |
-| open_document | path, read_only=true | ワークスペース内のモデルを開く | 編集可の場合のみ |
+| open_document | path, read_only=true | ワークスペース内のモデルを開く。C#は参照確認・アクティブ状態確認。 | 編集可の場合のみ |
 | list_features | expected_document, limit=200 | 上位フィーチャー名・種類 | 不要 |
 | list_dimensions | expected_document, limit=200 | 表示寸法の名前とSI値（取得可能なもの） | 不要 |
 | get_dimension | expected_document, name | 指定寸法のSI値 | 不要 |
 | list_configurations | expected_document | 構成名・現在構成 | 不要 |
-| switch_configuration | expected_document, name | 部品の既存構成へ変更・再構築 | 必要 |
-| list_components | expected_document, limit=200 | アセンブリ構成部品の名前 | 不要 |
+| switch_configuration | expected_document, name | 部品・アセンブリの既存構成へ変更・再構築 | 必要 |
+| list_components | expected_document, limit=200, offset=0, top_level_only=false | アセンブリ構成部品・参照・位置・状態（詳細はC#版） | 不要 |
 | mass_properties | expected_document | 質量kg、体積m³、面積m²、重心m | 不要 |
 | preview_profile | profile | 寸法、貫通穴の検証と形状体積（解析式） | 不要 |
 | create_profile | output, profile | 新規押し出し部品、穴、SLDPRT保存 | 必要 |
 | create_flange | output, outer_mm, bore_mm, depth_mm, bolt_circle_mm, bolt_diameter_mm, bolt_count | 円形穴付きフランジ | 必要 |
 | set_dimension | expected_document, name, value, unit | 現在構成の寸法変更、再構築 | 必要 |
-| rebuild | expected_document | 現在の部品の再構築 | 必要 |
+| rebuild | expected_document | 現在の部品またはアセンブリの再構築 | 必要 |
 | save_part | expected_document | 現在の部品ファイルを上書き保存 | 必要 |
 | export_model | expected_document, output | STEP/STL、図面のPDF出力 | 必要 |
 | sweep_dimension | expected_document, name, values, unit, report_csv, step_prefix | 寸法1個を最大50点探索、CSVと任意のSTEP | 必要 |
 | plan_grid | parameters, max_cases=100 | 多変数の直積計画（最大1000点、既定100） | 不要 |
 | prepare_analysis_case | step_path, manifest_path, parameters, parameter_units, notes | STEPのハッシュ付き解析ケースJSON | 必要 |
+| list_cad_files | folder=".", limit=100, recursive=false | 作業範囲内のCADファイル一覧 | 不要 |
+| document_dependencies | path | 保存済み参照ファイルと不足・範囲外参照 | 不要 |
+| copy_document | source, output | 同フォルダの別名コピー（参照先は共有） | 必要 |
+| create_assembly | output | 空の新規アセンブリを作成・保存 | 必要 |
+| add_components | expected_document, expected_configuration, components | 外部部品・サブアセンブリを座標指定で追加、保存しない | 必要 |
+| move_component | expected_document, expected_configuration, component_name, x_mm, y_mm, z_mm | 自由な最上位部品の絶対位置変更、保存しない | 必要 |
+| set_component_suppressed | expected_document, expected_configuration, component_name, suppressed | 外部最上位部品の抑制・復帰、保存しない | 必要 |
+| save_assembly | expected_document, expected_configuration | アセンブリ本体の明示保存 | 必要 |
 
 ### 読み取り
 
@@ -51,6 +59,12 @@ Codexのチャット入力欄にそのまま送信します（PowerShellでは�
 > 長方形の箱を作成して
 
 初回は100 × 60 × 30 mmの中身が詰まった直方体をwork内のdemo/first_box.SLDPRTとして作る想定です。確認を求められたら寸法と新規保存の許可を返信してください。書き込み許可、空の部品テンプレートが必要です。詳細と実機成功の判定は[00のステップ8〜11](00_first_box_ja.md#8-空の部品テンプレートを作る箱を新規作成するため)。
+
+### アセンブリ・既存ファイルの操作
+
+> practice/unit.SLDASMの参照先と構成部品を調べて。外部参照がない承認済みコピーであれば、practice/extra.SLDPRTに新しい部品を生成して保存し、unit.SLDASMを編集可能に開き直して、部品を追加して。保存はまだしないで。
+
+実際には現在の構成名、参照先、開いているファイル、挿入位置を確認します。アセンブリの追加・移動・抑制・保存はC#版のみ。手順、テンプレート設定、Pack and Go、失敗時の確認は[07](07_assembly_ja.md)参照。
 
 ### 新規プレート
 

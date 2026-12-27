@@ -1,6 +1,6 @@
 # 03. アーキテクチャ・解析連携・ロードマップ
 
-> v0.2.0では実CADバックエンドとしてC#が標準。旧Python版は互換・比較用に残した。新構成の詳細は[06](06_hybrid_ja.md)。
+> v0.3.0では実CADバックエンドとしてC#が標準。旧Python版は互換・比較用に残した。新構成の詳細は[06](06_hybrid_ja.md)。
 
 ## フォルダ構造
 
@@ -120,7 +120,7 @@ $env:SWBRIDGE_COMSOL_EXE = "C:\Program Files\COMSOL\COMSOL64\Multiphysics\bin\wi
 | 1 | 接続、読み取り、形状生成、CLI | 初版実装・模擬検証 |
 | 2 | テンプレートの寸法変更、構成切替、質量・STEP掃引 | 初版実装・実機未検証 |
 | 3 | フィレット、面取り、パターン、回転、ロフト、スイープ、寸法拘束の追加 | 未実装 |
-| 4 | アセンブリ合致・干渉検査、BOM、図面作成・公差 | 未実装 |
+| 4 | アセンブリ作成・外部部品挿入・配置・抑制・保存（07）、自動合致・干渉検査・BOM・図面・公差 | 前者を実装、後者は未実装・実機未検証 |
 | 5 | SOLIDWORKS Simulation API・COMSOL batch | COMSOL prepared MPH runnerのみ初版実装 |
 | 6 | COMSOL Java API・自動スタディ/結果抽出・設計最適化 | 未実装 |
 

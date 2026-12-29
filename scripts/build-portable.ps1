@@ -6,7 +6,7 @@ Push-Location $Root
 try {
     & $PythonExe -c "import sys,struct; assert sys.version_info[:2]>=(3,13); assert struct.calcsize('P')==8"
     if ($LASTEXITCODE -ne 0) { throw "Use maintained x64 Python 3.13 or 3.14 on BUILD PC" }
-    & $PythonExe -m pip install --upgrade -r requirements.txt -r requirements-build.txt "pyinstaller>=6.15,<7"
+    & $PythonExe -m pip install --upgrade -r requirements.txt -r requirements-build.txt "pyinstaller>=6.15,<7" "mcp[cli]>=1.26,<2"
     if ($LASTEXITCODE -ne 0) { throw "Build dependency installation failed" }
     & $PythonExe -m pip check
     if ($LASTEXITCODE -ne 0) { throw "Dependency check failed" }

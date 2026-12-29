@@ -33,7 +33,7 @@ class EngineeringTests(unittest.TestCase):
     def setUp(self):
         self.tmp=tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
-        self.root=Path(self.tmp.name)
+        self.root=Path(self.tmp.name).resolve()
         for name in ("practice.SLDPRT","assembly.SLDASM","part.step"):
             (self.root/name).write_text("synthetic test placeholder")
         (self.root/"mat.sldmat").write_text('<materials><material name="Steel"><physicalproperties><DENS value="7800" units="kg/m3"/></physicalproperties></material></materials>')

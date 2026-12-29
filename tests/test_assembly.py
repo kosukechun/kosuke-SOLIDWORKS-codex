@@ -21,7 +21,7 @@ class Recorder:
 class AssemblyTests(unittest.TestCase):
     def setUp(self):
         self.tmp=tempfile.TemporaryDirectory(); self.addCleanup(self.tmp.cleanup)
-        self.root=Path(self.tmp.name)
+        self.root=Path(self.tmp.name).resolve()
         (self.root/"existing.SLDASM").write_text("fixture")
         (self.root/"part.SLDPRT").write_text("fixture")
         (self.root/"sub.SLDASM").write_text("fixture")

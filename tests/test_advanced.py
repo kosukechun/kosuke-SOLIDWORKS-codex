@@ -26,7 +26,7 @@ class AdvancedTests(unittest.TestCase):
     def setUp(self):
         self.tmp=tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
-        self.root=Path(self.tmp.name)
+        self.root=Path(self.tmp.name).resolve()
         for name in ("unit.SLDASM","plate.SLDPRT","new_plate.SLDPRT","bom.sldbomtbt"):
             (self.root/name).write_text("synthetic test placeholder")
         self.wire=Wire()

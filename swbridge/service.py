@@ -17,6 +17,11 @@ from . import native_kernel
 from .geometry import Profile, flange_profile
 from .analysis import grid, make_case
 from .assembly import ComponentPlacement, MateReference
+from .engineering import (MaterialSpec, BoundarySpec, DesignVariable, parse_materials, compare_metrics,
+    prepare_comsol, csv_plot_svg, convert_avi)
+from .analysis import write_json_new
+import json
+import itertools
 
 CAD_EXT=(".sldprt",".sldasm",".slddrw")
 MODEL_EXT=(".sldprt",".sldasm")
@@ -29,7 +34,10 @@ TOOLS=("status","active_document","open_document","list_features","list_dimensio
        "move_component","set_component_suppressed","save_assembly",
        "list_mate_references","list_mates","add_mate","rotate_component","replace_component",
        "check_interference","check_collision_path","get_component_color","set_component_color",
-       "get_bom","export_bom_csv","insert_bom_table","list_motion_studies","create_motion_animation","calculate_motion_study","export_motion_video")
+       "get_bom","export_bom_csv","insert_bom_table","list_motion_studies","create_motion_animation","calculate_motion_study","export_motion_video",
+       "list_materials","get_part_material","set_part_material","list_part_edges","add_fillet","add_chamfer",
+       "add_loft","add_sweep","shape_snapshot","compare_shapes","optimize_dimensions","prepare_comsol_handoff",
+       "list_motion_plots","export_motion_plot","plot_motion_csv","convert_motion_mp4")
 
 def operation(fn):
     """Serializes operations and validates CLI/Python inputs as well as MCP inputs."""
@@ -293,7 +301,7 @@ class Service:
         if not expected_configuration.strip():
             raise BridgeError("Exact active assembly configuration required")
         if self.settings.backend=="mock":
-            raise BridgeError("This operation needs real SOLIDWORKS and the C# engine (protocol 3); mock cannot verify CAD geometry, BOM, appearance or motion.")
+            raise BridgeError("This operation needs real SOLIDWORKS and the C# engine (protocol 4); mock cannot verify CAD geometry, BOM, appearance or motion.")
         return self.cad.advanced(method,path,expected_configuration,**args)
 
     @operation
@@ -436,6 +444,193 @@ class Service:
         self.settings.require_write()
         target=self.settings.path(output,suffixes=(".avi",),new=True)
         return self._advanced("export_motion_video",expected_document,expected_configuration,write=True,study_name=study_name,target=str(target),fps=fps)
+
+    def _part_advanced(self,method,expected_document,expected_configuration,*,write=False,**args):
+        if write:self.settings.require_write()
+        self._assembly_capable()
+        if self.settings.backend=="mock":
+            raise BridgeError("Real SOLIDWORKS C# protocol 4 required; mock does not verify feature geometry")
+        if not expected_configuration.strip():raise BridgeError("Exact active configuration required")
+        return self.cad.advanced(method,self._model(expected_document,True),expected_configuration,**args)
+
+    @operation
+    def list_materials(self,database:str,limit:Annotated[int,Field(ge=1,le=1000)]=300)->dict:
+        """Read material names and RAW engineering property entries from an approved workspace .sldmat file. Verify units, not a material recommendation."""
+        return parse_materials(self.settings.path(database,suffixes=(".sldmat",),exists=True),limit)
+
+    @operation
+    def get_part_material(self,expected_document:str,expected_configuration:str)->dict:
+        """Read physical part material and database for exact active configuration; separate from appearance."""
+        return self._part_advanced("get_part_material",expected_document,expected_configuration)
+
+    @operation
+    def set_part_material(self,expected_document:str,expected_configuration:str,database:str,material:str)->dict:
+        """Assign an exact physical material from approved .sldmat to the active part configuration, rebuild and read back. No save. Does not set Simulation-specific material."""
+        self.settings.require_write()
+        db=self.settings.path(database,suffixes=(".sldmat",),exists=True)
+        return self._part_advanced("set_part_material",expected_document,expected_configuration,write=True,database=str(db),material=material)
+
+    @operation
+    def list_part_edges(self,expected_document:str,expected_configuration:str,selected_only:bool=False,
+                        limit:Annotated[int,Field(ge=1,le=1000)]=200)->dict:
+        """List persistent edge IDs and endpoint coordinates in mm. selected_only reads edges selected manually in SOLIDWORKS; confirm visually before feature creation."""
+        return self._part_advanced("list_part_edges",expected_document,expected_configuration,selected_only=selected_only,limit=limit)
+
+    @operation
+    def add_fillet(self,expected_document:str,expected_configuration:str,
+                   edge_ids:Annotated[list[str],Field(min_length=1,max_length=100)],
+                   radius_mm:Annotated[float,Field(gt=0,le=1e6)])->dict:
+        """Create constant-radius fillet using exact edge IDs from current configuration. Rebuild and verify feature error. No automatic save."""
+        if len(set(edge_ids))!=len(edge_ids):raise BridgeError("Distinct edges required")
+        return self._part_advanced("add_fillet",expected_document,expected_configuration,write=True,edge_ids=edge_ids,size_mm=radius_mm)
+
+    @operation
+    def add_chamfer(self,expected_document:str,expected_configuration:str,
+                    edge_ids:Annotated[list[str],Field(min_length=1,max_length=100)],
+                    distance_mm:Annotated[float,Field(gt=0,le=1e6)])->dict:
+        """Create equal-offset edge chamfer; explicit edge IDs only, no save."""
+        if len(set(edge_ids))!=len(edge_ids):raise BridgeError("Distinct edges required")
+        return self._part_advanced("add_chamfer",expected_document,expected_configuration,write=True,edge_ids=edge_ids,size_mm=distance_mm)
+
+    @operation
+    def add_loft(self,expected_document:str,expected_configuration:str,
+                 profiles:Annotated[list[str],Field(min_length=2,max_length=20)],merge:bool=True)->dict:
+        """Create solid loft from ordered existing closed sketch feature names. No guide curves, thin walls or automatic sketch generation; no save."""
+        if len(set(profiles))!=len(profiles):raise BridgeError("Distinct sketches required")
+        return self._part_advanced("add_loft",expected_document,expected_configuration,write=True,profiles=profiles,merge=merge)
+
+    @operation
+    def add_sweep(self,expected_document:str,expected_configuration:str,profile:str,sweep_path:str,merge:bool=True)->dict:
+        """Create solid sweep from an existing closed profile sketch and distinct existing path sketch. No save."""
+        if profile==sweep_path:raise BridgeError("Distinct sketches required")
+        return self._part_advanced("add_sweep",expected_document,expected_configuration,write=True,profiles=[profile],sweep_path=sweep_path,merge=merge)
+
+    @operation
+    def shape_snapshot(self,expected_document:str,expected_configuration:str,output:str)->dict:
+        """Save new JSON snapshot of part volume, mass, surface area, solid body/face/edge counts and approximate bounds. No model save."""
+        self.settings.require_write()
+        target=self.settings.path(output,suffixes=(".json",),new=True)
+        data=self._part_advanced("shape_metrics",expected_document,expected_configuration)
+        # Validate numeric metric structure before creating file.
+        compare_metrics(data,data)
+        write_json_new(target,{"schema_version":1,"kind":"shape_metrics","metrics":data})
+        return {"path":str(target),"metrics":data}
+
+    @operation
+    def compare_shapes(self,before:str,after:str)->dict:
+        """Compare two saved shape metric JSON snapshots. Not a boolean geometry difference or proof of geometric equivalence."""
+        def read(path):
+            p=self.settings.path(path,suffixes=(".json",),exists=True)
+            if p.stat().st_size>1000000:raise BridgeError("Snapshot exceeds size limit")
+            obj=json.loads(p.read_text(encoding="utf-8"))
+            if obj.get("schema_version")!=1 or obj.get("kind")!="shape_metrics":raise BridgeError("Not a shape snapshot")
+            return obj["metrics"]
+        return compare_metrics(read(before),read(after))
+
+    @operation
+    def optimize_dimensions(self,expected_document:str,expected_configuration:str,
+                            variables:Annotated[list[DesignVariable],Field(min_length=1,max_length=6)],
+                            objective:Literal["min_mass","min_volume","max_volume"],report_csv:str,
+                            volume_min_m3:Annotated[float,Field(ge=0)]|None=None,
+                            volume_max_m3:Annotated[float,Field(gt=0)]|None=None,
+                            max_cases:Annotated[int,Field(ge=1,le=100)]=30)->dict:
+        """Evaluate a bounded grid of existing driving dimensions with volume constraints. Rank real CAD mass/volume; restore all original values, never save or apply optimal case. No thermal/structural optimization."""
+        self.settings.require_write();self._assembly_capable()
+        if self.settings.backend=="mock":raise BridgeError("Real CAD required for design optimization")
+        if len({v.name for v in variables})!=len(variables):raise BridgeError("Distinct dimensions required")
+        if volume_min_m3 is not None and volume_max_m3 is not None and volume_min_m3>volume_max_m3:raise BridgeError("Volume constraints reversed")
+        count=1
+        for v in variables:count*=len(v.values)
+        if count>max_cases:raise BridgeError("Grid exceeds max_cases")
+        target=self.settings.path(report_csv,suffixes=(".csv",),new=True)
+        model=self._model(expected_document,True)
+        def config():
+            if self.cad.configuration_names(model)["active"]!=expected_configuration:raise BridgeError("Active configuration changed; inspect")
+        config()
+        original={}
+        for v in variables:
+            d=self.cad.get_dimension(model,v.name)
+            if d["read_only"]:raise BridgeError("Driving dimension is read-only")
+            original[v.name]=d["value_si"]
+        baseline=self._part_advanced("shape_metrics",expected_document,expected_configuration)
+        if objective=="min_mass":
+            material=self._part_advanced("get_part_material",expected_document,expected_configuration)
+            if not material.get("assigned"):raise BridgeError("Assign and verify physical material before min_mass")
+        rows=[];best=None;touched=False
+        target.parent.mkdir(parents=True,exist_ok=True)
+        try:
+            for i,values in enumerate(itertools.product(*(v.values for v in variables)),1):
+                config()
+                requested={v.name:self._si(value,v.unit) for v,value in zip(variables,values)}
+                touched=True
+                for name,value in requested.items():self.cad.set_dimension(model,name,value)
+                config()
+                for name,value in requested.items():
+                    if abs(self.cad.get_dimension(model,name)["value_si"]-value)>max(abs(value)*1e-8,1e-12):raise BridgeError("Dependent dimension changed; grid interrupted")
+                props=self._part_advanced("shape_metrics",expected_document,expected_configuration)
+                volume,mass=props["volume_m3"],props["mass_kg"]
+                if not(isfinite(volume) and volume>0 and isfinite(mass) and mass>=0):raise BridgeError("Invalid mass/volume")
+                feasible=(volume_min_m3 is None or volume>=volume_min_m3) and (volume_max_m3 is None or volume<=volume_max_m3)
+                score=mass if objective=="min_mass" else volume if objective=="min_volume" else -volume
+                row={"case":i,"dimensions_si":json.dumps(requested,ensure_ascii=False),"volume_m3":volume,"mass_kg":mass,"feasible":feasible,"score":score}
+                rows.append(row)
+                if feasible and (best is None or score<best["score"]):best=row
+        finally:
+            if touched:
+                try:
+                    config()
+                    for name,value in original.items():self.cad.set_dimension(model,name,value)
+                    config()
+                    for name,value in original.items():
+                        if abs(self.cad.get_dimension(model,name)["value_si"]-value)>max(abs(value)*1e-8,1e-12):raise BridgeError("Restore mismatch")
+                    restored=self._part_advanced("shape_metrics",expected_document,expected_configuration)
+                    delta=compare_metrics(baseline,restored)["metrics"]
+                    for key,m in delta.items():
+                        if abs(m["delta"])>max(abs(m["before"])*1e-7,1e-12):raise BridgeError("Restored geometry metric differs")
+                except Exception as exc:raise BridgeError("Restoration could not be verified. DO NOT save; inspect SOLIDWORKS.") from exc
+        with target.open("x",encoding="utf-8-sig",newline="") as f:
+            writer=csv.DictWriter(f,fieldnames=["case","dimensions_si","volume_m3","mass_kg","feasible","score"])
+            writer.writeheader();writer.writerows(rows)
+        return {"path":str(target),"cases":len(rows),"best":best,"objective":objective,"original_restored":True,"model_saved":False,
+                "note":"Discrete design grid only; material, manufacturing, load constraints and solver validation are separate."}
+
+    @operation
+    def prepare_comsol_handoff(self,step_path:str,case_folder:str,
+                               materials:Annotated[list[MaterialSpec],Field(min_length=1,max_length=100)],
+                               boundaries:Annotated[list[BoundarySpec],Field(min_length=0,max_length=100)],
+                               mapping_confirmed:bool=False)->dict:
+        """Generate local COMSOL Java API setup and JSON manifest for STEP, SI materials, temperature and fixed constraints using user-confirmed COMSOL entity IDs. Never run a solver or guess entity IDs."""
+        return prepare_comsol(self.settings,step_path,case_folder,materials,boundaries,mapping_confirmed)
+
+    @operation
+    def list_motion_plots(self,expected_document:str,expected_configuration:str,study_name:str)->dict:
+        """List existing plots in calculated Motion Analysis study. No solver calculation."""
+        return self._advanced("list_motion_plots",expected_document,expected_configuration,study_name=study_name)
+
+    @operation
+    def export_motion_plot(self,expected_document:str,expected_configuration:str,study_name:str,plot_name:str,output:str)->dict:
+        """Export exact existing calculated Motion Analysis plot to NEW native CSV. Units and axes are as configured in SOLIDWORKS."""
+        self.settings.require_write()
+        target=self.settings.path(output,suffixes=(".csv",),new=True)
+        return self._advanced("export_motion_plot",expected_document,expected_configuration,write=True,study_name=study_name,plot_name=plot_name,target=str(target))
+
+    @operation
+    def plot_motion_csv(self,source:str,output:str,skip_rows:Annotated[int,Field(ge=0,le=100)]=1,
+                        x_column:Annotated[int,Field(ge=0,le=100)]=0,y_column:Annotated[int,Field(ge=0,le=100)]=1,
+                        x_label:str="X (check units)",y_label:str="Y (check units)")->dict:
+        """Render a numeric CSV series into a NEW SVG chart. Column indices are zero-based; confirm units/header before plotting."""
+        self.settings.require_write()
+        src=self.settings.path(source,suffixes=(".csv",),exists=True)
+        target=self.settings.path(output,suffixes=(".svg",),new=True)
+        return csv_plot_svg(src,target,skip_rows,x_column,y_column,x_label,y_label)
+
+    @operation
+    def convert_motion_mp4(self,source:str,output:str,timeout:Annotated[int,Field(ge=1,le=86400)]=600)->dict:
+        """Convert existing local AVI to NEW MP4 using approved local FFmpeg, then verify decoding. Keep AVI and do not modify CAD."""
+        self.settings.require_write()
+        src=self.settings.path(source,suffixes=(".avi",),exists=True)
+        target=self.settings.path(output,suffixes=(".mp4",),new=True)
+        return convert_avi(self.settings,src,target,timeout)
 
     @operation
     def sweep_dimension(self,expected_document:str,name:str,values:list[float],

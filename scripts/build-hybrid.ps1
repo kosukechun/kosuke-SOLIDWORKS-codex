@@ -11,11 +11,11 @@ try {
     $Py = Join-Path $Root ".venv\Scripts\python.exe"
     if (-not (Test-Path $Py)) { throw "Run scripts\setup.ps1 first." }
     if (-not (Get-Command dotnet -ErrorAction SilentlyContinue)) {
-        throw ".NET 8 SDK required on build PC (or deploy matching approved build outputs)"
+        throw ".NET 10 SDK required on build PC (or deploy matching approved build outputs)"
     }
     & dotnet --version
-    # Framework-dependent build: target host needs the .NET 8 x64 runtime.
-    & dotnet publish .\core\SolidWorksBridge\SolidWorksBridge.csproj -c Release -r win-x64 --self-contained false -o .\dist\csharp
+    # Self-contained build: the target host does not need a separate .NET SDK or runtime.
+    & dotnet publish .\core\SolidWorksBridge\SolidWorksBridge.csproj -c Release -r win-x64 --self-contained true -o .\dist\csharp
     if ($LASTEXITCODE -ne 0) { throw "C# publish failed" }
     $pipOptions=@()
     if ($OfflineWheelhouse) {

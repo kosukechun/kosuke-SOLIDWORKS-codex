@@ -2,7 +2,7 @@
 
 > 初回は[00：初めての箱を作る手順](00_first_box_ja.md)を参照。画面操作、認証・利用量の確認、成功時の表示とエラー別対処を説明しています。
 
-> v0.4.0: C# workerとCython拡張のビルドは開発環境では未実施（SDKなし）。C++カーネル単体はg++でコンパイル・試験済み。PythonのMCP・CLIと模擬worker IPCを試験済み。Windows受入試験の前に[06](06_hybrid_ja.md)に従ってビルドしてください。速度比較は実施していません。
+> v0.5.0: C# workerとCython拡張のビルドは開発環境では未実施（SDKなし）。C++カーネル単体はg++でコンパイル・試験済み。PythonのMCP・CLIと模擬worker IPCを試験済み。Windows受入試験の前に[06](06_hybrid_ja.md)に従ってビルドしてください。速度比較は実施していません。
 
 ## 自動テスト
 
@@ -33,11 +33,11 @@
 
 不具合はAPIバージョン・SOLIDWORKSサービスパック、実行コマンド、エラー、個人情報や機密情報を除いた最小再現モデルで調査する。
 
-## v0.4.0 アセンブリ受入試験（実SOLIDWORKS未実施）
+## v0.5.0 アセンブリ受入試験（実SOLIDWORKS未実施）
 
 [07の手順](07_assembly_ja.md)を見ながら、すべて合成モデルのみで次を確認する。
 
-- [ ] C# statusでprotocol=3、設定した.asmdotのassembly_template_configured=true。
+- [ ] C# statusでprotocol=4、設定した.asmdotのassembly_template_configured=true。
 - [ ] 参照先が不足しているアセンブリ、作業外を参照するファイルが依存確認で検知/拒否される。実際の参照先をSOLIDWORKSの参照ファイル表示で照合。
 - [ ] 練習用の部品/アセンブリを読み取り専用・編集可能の両方で開き、対象パス、実際の読取状態とアクティブ状態を照合。
 - [ ] SLDPRT/SLDASM同フォルダ別名コピーで元ファイルのハッシュ不変、参照ファイルが共有のまま。既存名は拒否。

@@ -11,7 +11,7 @@ import sys
 import threading
 from .config import BridgeError, Settings
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(sys.executable).resolve().parent if getattr(sys,"frozen",False) else Path(__file__).resolve().parents[1]
 
 class StdioTransport:
     def __init__(self, command: list[str], env: dict[str,str], timeout: float = 180):
@@ -81,7 +81,7 @@ class PythonNetTransport:
                                            str(self.settings.part_template) if self.settings.part_template else None,
                                            str(self.settings.assembly_template) if self.settings.assembly_template else None)
             except Exception as exc:
-                raise BridgeError("Python.NET could not load the C# worker. Check .NET 8 runtime and matching architecture; stdio is also supported.") from exc
+                raise BridgeError("Python.NET could not load the C# worker. Check .NET 10 runtime and matching architecture; stdio is also supported.") from exc
         return str(self.session.Invoke(message))
     def close(self):
         if self.session is not None:
@@ -106,7 +106,7 @@ class CSharpBackend:
             dll=exe if exe.suffix.lower()==".dll" else exe.with_suffix(".dll")
             if not dll.is_file() or not dll.with_suffix(".runtimeconfig.json").is_file():
                 raise BridgeError("C# DLL/runtimeconfig absent. Build with scripts/build-hybrid.ps1.")
-            return PythonNetTransport(dll,self.settings)
+            return self._checked_transport(PythonNetTransport(dll,self.settings))
         if not exe.is_file():
             raise BridgeError("C# worker not found. Build scripts/build-hybrid.ps1 or deploy the dist/csharp folder.")
         if exe.suffix.lower() not in (".exe",".dll"):
@@ -116,7 +116,18 @@ class CSharpBackend:
              "SWBRIDGE_ALLOW_WRITE":"1" if self.settings.allow_write else "0",
              "SWBRIDGE_PART_TEMPLATE":str(self.settings.part_template or ""),
              "SWBRIDGE_ASSEMBLY_TEMPLATE":str(self.settings.assembly_template or "")}
-        return StdioTransport(command,env,timeout=self.settings.worker_timeout_sec)
+        return self._checked_transport(StdioTransport(command,env,timeout=self.settings.worker_timeout_sec))
+
+    @staticmethod
+    def _checked_transport(transport):
+        try:
+            response=json.loads(transport.invoke(json.dumps({"id":0,"method":"ping","args":{}})))
+            if response.get("id")!=0 or response.get("ok") is not True or response.get("result",{}).get("protocol")!=4:
+                raise BridgeError("Worker protocol mismatch (need 4): rebuild or update the entire portable package")
+            return transport
+        except Exception:
+            transport.close()
+            raise
 
     def _call(self,method,**args):
         with self._lock:
@@ -190,6 +201,8 @@ class CSharpBackend:
         # Explicit allowlist. No arbitrary COM/macro execution.
         if method not in {"list_mate_references","list_mates","add_mate","rotate_component","replace_component",
                           "check_interference","check_collision_path","get_component_color","set_component_color","get_bom","insert_bom_table",
-                          "list_motion_studies","create_motion_animation","calculate_motion_study","export_motion_video"}:
+                          "list_motion_studies","create_motion_animation","calculate_motion_study","export_motion_video",
+                          "get_part_material","set_part_material","list_part_edges","add_fillet","add_chamfer","add_loft","add_sweep",
+                          "shape_metrics","list_motion_plots","export_motion_plot"}:
             raise BridgeError("Unknown advanced CAD operation")
         return self._call(method,path=str(path),configuration=configuration,**args)

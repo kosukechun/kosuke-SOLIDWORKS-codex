@@ -10,6 +10,7 @@ param(
     [switch]$RequireNative,
     [string]$CSharpWorker = "",
     [string]$AssemblyTemplate = "",
+    [string]$FfmpegExe = "",
     [ValidateRange(30,86400)][int]$WorkerTimeoutSec = 180
 )
 $ErrorActionPreference = "Stop"
@@ -58,4 +59,9 @@ if ($ComsolExe) {
 if ($AssemblyTemplate) {
     $AssemblyTemplate = (Resolve-Path $AssemblyTemplate).Path
     "SWBRIDGE_ASSEMBLY_TEMPLATE = $(ConvertTo-TomlString $AssemblyTemplate)"
+}
+
+if ($FfmpegExe) {
+    $FfmpegExe = (Resolve-Path $FfmpegExe).Path
+    "SWBRIDGE_FFMPEG_EXE = $(ConvertTo-TomlString $FfmpegExe)"
 }

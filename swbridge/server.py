@@ -13,7 +13,8 @@ def build_server(service:Service)->FastMCP:
         "Use explicit units and exact document/dimension names. Verify results in SOLIDWORKS. "
         "For mates, discover exact references, confirm orientation and intent; never infer collision-free movement or physical validity. "
         "For native Motion Study, confirm the tab, type, duration, solver and output; do not automatically rerun on errors/timeouts. "
-        "Mock is simulation only; analysis case manifests do not solve physics."))
+        "For engineering features confirm explicit edges/sketches, materials and units; COMSOL handoff requires user-confirmed entity IDs and never runs a solver. "
+        "Optimization is a discrete grid, never certify strength or thermal performance. Mock is simulation only; analysis case manifests do not solve physics."))
     for name in TOOLS:
         mcp.add_tool(getattr(service,name),name=name)
     return mcp

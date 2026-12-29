@@ -118,7 +118,7 @@ internal sealed partial class CadBridge
     {
         RequireWrite();
         string target=Within(Str(a,"path"),fresh:true,extensions:new[]{".sldasm"});
-        string template=assemblyTemplate??"";
+        string template=DefaultTemplate((object)app,true)??"";
         if(!File.Exists(template)||Path.GetExtension(template).ToLowerInvariant()!=".asmdot")
             throw new ArgumentException("Set SWBRIDGE_ASSEMBLY_TEMPLATE to a blank .asmdot");
         dynamic? doc=app.NewDocument(template,0,0.0,0.0);

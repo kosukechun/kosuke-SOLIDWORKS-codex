@@ -2,7 +2,7 @@
 
 > **まだ接続していない方は [00 初回チュートリアル](00_first_box_ja.md) から。** インストール、ログイン、トークン、Codexでどこに入力するか、初回の3Dモデルの作成まで説明しています。
 
-> v0.4.0: 標準のC# workerに既存ファイル確認・アセンブリ作成編集を追加。[07 アセンブリ操作](07_assembly_ja.md)に初回手順とチャット例があります。Python.NET方式とC++ Cython拡張の設定、Python GUIの起動は[06](06_hybrid_ja.md)を参照。
+> v0.5.0: 標準のC# workerに既存ファイル確認・アセンブリ作成編集を追加。[07 アセンブリ操作](07_assembly_ja.md)に初回手順とチャット例があります。Python.NET方式とC++ Cython拡張の設定、Python GUIの起動は[06](06_hybrid_ja.md)を参照。
 
 ## 基本ルール
 
@@ -13,9 +13,11 @@
 - 実作業中に別の部品やコンフィギュレーションに切り替えない。同じSOLIDWORKSを複数Codexプロセスで同時に操作しない。
 - ファイル作成は原則上書き禁止。save_partとsave_assemblyだけ対象の既存作業コピーを明示保存。書き込みモードは各チャットで保存の意図を確認して使う。ツール説明上の確認要求であり、人間承認の強制は別途Codexの承認設定で行う。
 
-## 全MCPツール一覧（44個）
+## 全MCPツール一覧（60個）
 
-追加の16ツールはすべて expected_document と expected_configuration が必要です。詳細は[08 高度なアセンブリ・モーション](08_advanced_assembly_motion_ja.md)。
+v0.5の追加16ツールは[09](09_engineering_ja.md)参照。
+
+v0.4で追加した16ツールはすべて expected_document と expected_configuration が必要です。詳細は[08 高度なアセンブリ・モーション](08_advanced_assembly_motion_ja.md)。
 
 | ツール | 主な引数 | 内容 | 書込モード |
 |---|---|---|---|
@@ -63,6 +65,17 @@
 | create_motion_animation | study_name, animation, duration_sec, axis, rotations, direction | 新規モーションスタディ・回転/分解/解除 | 必要 |
 | calculate_motion_study | study_name | 既存モーションスタディ計算 | 必要 |
 | export_motion_video | study_name, output, fps | 既存モーションスタディのAVI保存 | 必要 |
+| list_materials | database | 承認済み材料DBの名称・RAW値 | 不要 |
+| get_part_material / set_part_material | expected_document, expected_configuration, database, material | 部品構成の物理材料 | 設定時必要 |
+| list_part_edges | selected_only, limit | エッジID取得 | 不要 |
+| add_fillet / add_chamfer | edge_ids, radius_mm / distance_mm | フィレット・面取り | 必要 |
+| add_loft / add_sweep | profiles / profile, sweep_path, merge | 既存スケッチでソリッド生成 | 必要 |
+| shape_snapshot / compare_shapes | output / before, after | 形状指標のJSON、差分 | 出力時必要 |
+| optimize_dimensions | variables, objective, report_csv, volume_min_m3, volume_max_m3 | 寸法グリッド・復元 | 必要 |
+| prepare_comsol_handoff | step_path, case_folder, materials, boundaries, mapping_confirmed | Java/JSON引き渡し | 必要 |
+| list_motion_plots / export_motion_plot | study_name, plot_name, output | 解析済みプロット、CSV | 出力時必要 |
+| plot_motion_csv | source, output, skip_rows, x_column, y_column, x_label, y_label | SVGグラフ | 必要 |
+| convert_motion_mp4 | source, output | FFmpegでAVI→MP4 | 必要 |
 
 ### 読み取り
 

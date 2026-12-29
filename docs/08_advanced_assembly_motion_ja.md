@@ -1,6 +1,6 @@
-# 08. 高度なアセンブリ操作とモーションスタディ（v0.4.0）
+# 08. 高度なアセンブリ操作とモーションスタディ（v0.5.0）
 
-対象：会社PCのWindows版SOLIDWORKSとCodexのハイブリッド版（Python MCP + C# CAD worker）。44ツール、C# protocol 3。MCP・CLI・Python API・GUIから同じ操作が利用できます。
+対象：会社PCのWindows版SOLIDWORKSとCodexのハイブリッド版（Python MCP + C# CAD worker）。60ツール、C# protocol 4。MCP・CLI・Python API・GUIから同じ操作が利用できます。
 
 **重要：この版はソース実装で、実際のSOLIDWORKS実機・Windows/.NETビルド・AVI再生は未検証です。** 最初は会社の設計データではなく、承認済みの練習用モデルで試してください。MCPはローカルですが、Codexの推論・ツール結果がクラウドへ送られることがあります。会社の規定に従い、公開GitHubにはCAD、BOM、動画、MPH、構成情報、ログ、社内パスを絶対に登録しないでください。
 
@@ -33,11 +33,11 @@ git pull --ff-only origin main
 | connected | SOLIDWORKSと接続 | true |
 | backend | 実CADか練習モードか | solidworks |
 | engine / cad_engine | C# CADエンジン | csharp |
-| protocol | worker仕様の版 | 3 |
+| protocol | worker仕様の版 | 4 |
 | allow_write | 作業コピーへの編集/出力許可 | 編集する場合 true |
 | workspace | CADと出力ファイルを置けるフォルダ | 事前に承認済みの場所 |
 
-protocol=2の場合は、古いC# workerを参照しています。C#再ビルドとCodex再起動を確認。mockのときは高度な操作でエラーを返す仕様です。実CADを生成したふりはしません。追加機能用のトークンやSOLIDWORKS APIキーは不要です。Codex自体のログイン/利用枠は[00](00_first_box_ja.md)の説明通りで変わりません。
+protocol=3以下の場合は、古いC# workerを参照しています。C#再ビルドとCodex再起動を確認。mockのときは高度な操作でエラーを返す仕様です。実CADを生成したふりはしません。追加機能用のトークンやSOLIDWORKS APIキーは不要です。Codex自体のログイン/利用枠は[00](00_first_box_ja.md)の説明通りで変わりません。
 
 ## 2. 操作対象を準備する
 
@@ -191,7 +191,7 @@ calculate_motion_studyは実際のCalculate APIを使います。解析条件・
 
 > 「Preview2026」のモーションスタディを動画として demo/Preview2026.avi に保存して。24fps、SOLIDWORKS画面のレンダラー。既存ファイルを上書きしないで。アセンブリはまだ保存しないで。
 
-export_motion_videoはMotion StudyのSaveToAVI APIで全区間を書き出します。24fpsなら10秒で概ね240フレーム。1〜60fps、最大18000フレーム。動画はAVIのみ対応。ヘッダーとファイルサイズを確認しますが、再生内容はエクスプローラーで該当フォルダを開き、AVIを動画プレイヤーで再生して確認してください。AVIコーデックの設定・ダイアログが表示された場合はSOLIDWORKSの指示を確認します。MP4自動変換は行いません。
+export_motion_videoはMotion StudyのSaveToAVI APIで全区間を書き出します。24fpsなら10秒で概ね240フレーム。1〜60fps、最大18000フレーム。SOLIDWORKSのネイティブ出力はAVI。ヘッダーとファイルサイズを確認しますが、再生内容はエクスプローラーで該当フォルダを開き、AVIを動画プレイヤーで再生して確認してください。AVIコーデックの設定・ダイアログが表示された場合はSOLIDWORKSの指示を確認します。MP4変換は[09](09_engineering_ja.md#7-mp4動画)のconvert_motion_mp4を利用（承認済みFFmpegが必要）。
 
 長い処理が180秒で切れる場合、**処理が既に止まったか確認してから**タイムアウトを伸ばします。古いconfig.tomlの同じセクションにtool_timeout_sec=1230、[mcp_servers.solidworks.env]にSWBRIDGE_WORKER_TIMEOUT_SEC="1200"を設定（既存の行を置き換え、重複させない）。既定の設定を生成し直す場合は既存テンプレート等の指定を維持し、mcp-config.ps1の-WorkerTimeoutSec 1200を追加。Codexを再起動します。タイムアウト後に動画の一部が作成されていることがあるため即座に再試行しないでください。
 
@@ -214,7 +214,7 @@ export_motion_videoはMotion StudyのSaveToAVI APIで全区間を書き出しま
 
 ## 11. 実Windows受入試験（未実施）
 
-- [ ] status protocol=3、正しいworkspaceを確認。書込禁止ならすべての変更操作が拒否される。
+- [ ] status protocol=4、正しいworkspaceを確認。書込禁止ならすべての変更操作が拒否される。
 - [ ] 練習用部品2個で面・軸を列挙し、一致/同心/距離合致を別々のテストで挿入。手動でソルバーと方向を比較。
 - [ ] 同じ部品を離して干渉0、重ねて干渉あり、接触のみオプション、抑制/軽量化時の挙動を確認。
 - [ ] 仮想移動の始点と終点を手動モデルで比較。中間で衝突する例を検出し、実際のTransform2が変わらないことを確認。APIの変換・干渉結果が想定と異なる場合は使用中止。

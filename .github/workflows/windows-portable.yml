@@ -1,0 +1,36 @@
+name: Windows portable build and verification
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify-build:
+    runs-on: windows-2025
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.14'
+          architecture: x64
+          check-latest: true
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+      - name: Build portable package and double check
+        shell: pwsh
+        run: .\scripts\build-portable.ps1
+      - name: Upload verified package
+        uses: actions/upload-artifact@v6
+        with:
+          name: kosuke-solidworks-windows-x64
+          path: |
+            dist/kosuke-solidworks-windows-x64.zip
+            dist/kosuke-solidworks-windows-x64.zip.sha256
+          if-no-files-found: error
+          retention-days: 90

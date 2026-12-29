@@ -1,4 +1,6 @@
-# 06. ハイブリッド版 v0.4.0
+# 06. ハイブリッド版 v0.5.0
+
+> **会社PCにビルド環境がない場合は先に[10 ビルド不要版](10_portable_ja.md)と[最短PDF](quickstart_windows.pdf)を参照。** 以下はソース版の手順です。
 
 > **初回の接続・作成を行う方は [00 初回チュートリアル](00_first_box_ja.md) を先に参照してください。** ビルドからCodexへの登録、最初の日本語チャットによる箱の作成まで具体的に解説しています。このページは技術者向けの構築・配布リファレンスです。
 
@@ -9,7 +11,7 @@
 |---|---|
 | MCP / CLI / GUI | Python |
 | 共通型検証・ワークフロー・CSV | Python |
-| CADコマンド | C# .NET 8 x64 (Windows STA) |
+| CADコマンド | C# .NET 10 x64 (Windows STA) |
 | 接続 | 既定 stdio JSON（持続するchild worker）、任意 Python.NET + 専用STA |
 | 形状カーネル | C++17 |
 | Python/C++接続 | Cython (.pyx → .pyd) |
@@ -19,7 +21,7 @@ CythonはC/C++向け、C#はPython.NETまたはローカルIPCが適切です。
 
 ## 1. 構築環境
 
-- 64bit Windows / Python 3.12推奨 / .NET 8 SDK (x64) / Visual Studio Build ToolsのDesktop development with C++（MSVC C++17、Windows SDK）。
+- 64bit Windows / Python 3.12推奨 / .NET 10 SDK (x64) / Visual Studio Build ToolsのDesktop development with C++（MSVC C++17、Windows SDK）。
 - 会社の承認済みツールチェーン・パッケージ取得経路を使用。
 - C#のCOMはWindows標準のROTと動的COMインターフェースを使う設計。SOLIDWORKSのインストールされた対象PCで最終確認が必要。
 - 開発環境に.NET SDK・Cythonがないため本リリースはソース配布。C# .exe/.dll、Cython .pyd を同梱していません。
@@ -39,7 +41,7 @@ PowerShellでリポジトリルートへ移動し、次を実行。
 手動でビルド:
 
 ```powershell
-dotnet publish .\core\SolidWorksBridge\SolidWorksBridge.csproj -c Release -r win-x64 --self-contained false -o .\dist\csharp
+dotnet publish .\core\SolidWorksBridge\SolidWorksBridge.csproj -c Release -r win-x64 --self-contained true -o .\dist\csharp
 .\.venv\Scripts\python.exe -m pip install -r requirements-build.txt
 .\.venv\Scripts\python.exe setup_native.py build_ext --inplace
 ```
@@ -52,7 +54,7 @@ C#を起動できるかを確認（CAD不要）:
 '{"id":1,"method":"ping","args":{}}' | .\dist\csharp\SolidWorksBridge.exe
 ```
 
-期待値: id=1, ok=true, result.engine=csharp, result.protocol=3（v0.4.0）。
+期待値: id=1, ok=true, result.engine=csharp, result.protocol=4（v0.5.0）。
 
 Cython拡張を確認:
 
@@ -89,14 +91,14 @@ statusの期待値: backend=solidworks, engine=csharp, cad_engine=csharp, geomet
 .\scripts\mcp-config.ps1 -PythonNet -RequireNative
 ```
 
-TOML差替え後、設定の SWBRIDGE_CSHARP_TRANSPORT=pythonnet によりPythonプロセスがCoreCLRをロードし、発行済みSolidWorksBridge.dllをロードします。C#のBridgeSessionクラスが専用STAスレッドに要求を渡します。Python.NET・.NET 8ランタイム・Pythonはすべてx64でそろえる。CLRを起動済みの別ライブラリと混在する場合は標準stdio方式を使用。Python.NETはCOM処理中の同期呼び出しを中断できないため、長時間処理はCLIで管理する。
+TOML差替え後、設定の SWBRIDGE_CSHARP_TRANSPORT=pythonnet によりPythonプロセスがCoreCLRをロードし、発行済みSolidWorksBridge.dllをロードします。C#のBridgeSessionクラスが専用STAスレッドに要求を渡します。Python.NET・.NET 10ランタイム・Pythonはすべてx64でそろえる。CLRを起動済みの別ライブラリと混在する場合は標準stdio方式を使用。Python.NETはCOM処理中の同期呼び出しを中断できないため、長時間処理はCLIで管理する。
 
 ## 5. C#バイナリとCythonの配布
 
 会社PCでビルドできない場合、正式な承認済みビルドPCでビルドする。
 
 - C#出力: dist/csharp フォルダ全体（exe、dll、runtimeconfig.json、deps.jsonなど）。
-- .NET 8 runtime x64を実行PCに正規の方法で導入。標準stdioだけの場合、利用ポリシーに従うならself-contained発行も別途検討可能。Python.NETはframework-dependentを使用。
+- .NET 10 runtime x64を実行PCに正規の方法で導入。標準stdioだけの場合、利用ポリシーに従うならself-contained発行も別途検討可能。Python.NETはself-containedを使用。
 - Cython出力: swbridge/_native*.pyd。Python minor/ABI/x64に依存する。対応するMSVCランタイムも必要な場合あり。
 - Python実行依存: requirements.txt。Python.NETの場合は requirements-pythonnet.txt も。
 - ソースとビルド結果、依存のバージョンを社内の承認済み保管先へ保存する。成果物は.gitignore対象にしている。
@@ -130,7 +132,7 @@ $env:SWBRIDGE_ALLOW_WRITE="0"
 .\scripts\mcp-config.ps1 -LegacyPython
 ```
 
-Pythonのpywin32がCOMを扱う以前の版への互換モード。v0.4.0の新しい依存確認・コピー・アセンブリ生成/編集（追加・移動・抑制・明示保存等）はC#標準版のみ。C#・Cythonコンパイラ不要。MCPとCLIの仕様は同じ。ただしこのモードではCADエンジンはC#ではありません。
+Pythonのpywin32がCOMを扱う以前の版への互換モード。v0.5.0の新しい依存確認・コピー・アセンブリ生成/編集（追加・移動・抑制・明示保存等）はC#標準版のみ。C#・Cythonコンパイラ不要。MCPとCLIの仕様は同じ。ただしこのモードではCADエンジンはC#ではありません。
 
 ## 8. 実装しているC++数値処理
 

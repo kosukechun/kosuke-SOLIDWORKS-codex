@@ -46,3 +46,8 @@ bindings/kernel.cpp
 *.CSV
 *.sldbomtbt
 *.SLDBOMTBT
+*.mp4
+*.MP4
+*.sldmat
+*.SLDMAT
+*.class

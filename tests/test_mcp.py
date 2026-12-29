@@ -55,7 +55,7 @@ class TransportTests(unittest.IsolatedAsyncioTestCase):
                     self.assertFalse((Path(tmp)/"test.SLDASM").exists())
                     found=await session.list_tools()
                     tools={t.name:t for t in found.tools}
-                    self.assertEqual(len(tools),44)
+                    self.assertEqual(len(tools),60)
                     self.assertIn("first",tools["add_mate"].inputSchema["properties"])
                     self.assertIn("study_name",tools["export_motion_video"].inputSchema["properties"])
                     r=await session.call_tool("check_interference",{"expected_document":"test.SLDASM","expected_configuration":"Default"})

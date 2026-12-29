@@ -1,5 +1,7 @@
 # 00. はじめての方へ：Codexに「長方形の箱を作成して」とお願いするまで
 
+> **会社PCにビルド環境がない場合は先に[10 ビルド不要版](10_portable_ja.md)と[最短PDF](quickstart_windows.pdf)を参照。** 以下はソース版の手順です。
+
 **会社のWindows PCにSOLIDWORKSとCodexがインストール済みの方を想定しています。** このページを上から順番に進めてください。他のマニュアルを先に全部読む必要はありません。
 
 完成目標：会社PC上のCodexのチャット欄に次の1文を入力し、SOLIDWORKSで新しい3D部品が開き、ファイルとして保存されること。
@@ -8,7 +10,7 @@
 
 初回の練習では、横100 mm × 縦60 mm × 高さ（押し出し厚さ）30 mmの中身が詰まった直方体を作ります。ふた付き・中空の箱ではありません。穴や別の外形を指定する練習は、その後に進めます。中空箱の肉厚設定は現時点では未実装です。
 
-> **現在はv0.4.0のソース配布です。** Windows実機でのC#・Cythonのビルド、SOLIDWORKSでの生成は未検証です。以下の成功表示は目標・判定例であり、実機のスクリーンショットや実測結果ではありません。途中でエラーが出たら、そのステップの確認から始めてください。
+> **現在はv0.5.0のソース配布です。** Windows実機でのC#・Cythonのビルド、SOLIDWORKSでの生成は未検証です。以下の成功表示は目標・判定例であり、実機のスクリーンショットや実測結果ではありません。途中でエラーが出たら、そのステップの確認から始めてください。
 >
 > **会社PCの利用上の注意：** SOLIDWORKSの操作、MCPプログラム、CADファイルの保存先はPC内ですが、通常のCodexはAIの推論にクラウド通信を使用します。指示文やツールの結果などがサービスで処理される可能性があります。承認済みのアカウント、ソフトウェア、通信、練習用データだけを利用してください。完全オフラインが必須なら、Codexでの自然言語操作ではなく、[AIなしのCLI・GUI](02_usage_ja.md#mcpなしで使用するcli)を利用する構成を検討してください。
 
@@ -121,12 +123,12 @@ $PSVersionTable.PSVersion
 | Git | git version ... | 承認済みGit for Windowsを導入（ZIP配布でも可） |
 | Python | Python 3.11〜3.14（3.12推奨） | 64-bit版Pythonを導入 |
 | Pythonのビット数 | 64 | 64-bit版Pythonにする |
-| .NET SDK | 8.0.x の行 | .NET 8 SDK x64を導入 |
+| .NET SDK | 8.0.x の行 | .NET 10 SDK x64を導入 |
 | PowerShell | Majorが5のWindows PowerShell 5.1 | WindowsスタートメニューからWindows PowerShellを選び直す |
 
 C++/Cythonをビルドするため、Visual Studio Build ToolsのC++ツールも必要です。Visual Studio Installerがある場合はインストール済み製品の「変更（Modify）」→「C++によるデスクトップ開発（Desktop development with C++）」を確認し、MSVC C++ x64/x86ビルドツールとWindows SDKを利用できる状態にします。ビルド用ツールの導入には会社の許可が必要です。
 
-配布元（会社の利用が認められた経路から入手）：[Git](https://git-scm.com/download/win)、[Python](https://www.python.org/downloads/windows/)、[.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0)、[Visual Studio Build Tools](https://visualstudio.microsoft.com/downloads/)。
+配布元（会社の利用が認められた経路から入手）：[Git](https://git-scm.com/download/win)、[Python](https://www.python.org/downloads/windows/)、[.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/8.0)、[Visual Studio Build Tools](https://visualstudio.microsoft.com/downloads/)。
 
 > 会社PCで追加インストール・パッケージ取得が許可されていないときは、勝手に制限を解除しないでください。承認済みビルドPCで用意して配布する手順は [06の配布手順](06_hybrid_ja.md#5-cバイナリとcythonの配布)、依存ライブラリのオフライン導入は [01](01_setup_ja.md#オフラインの依存導入) を参照してください。現時点ではビルド済みexeやpydをリポジトリに同梱していません。
 

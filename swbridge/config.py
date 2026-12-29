@@ -18,6 +18,7 @@ class Settings:
     csharp_worker: Path | None = None
     worker_timeout_sec: int = 180
     assembly_template: Path | None = None
+    ffmpeg_exe: Path | None = None
 
     @classmethod
     def from_env(cls):
@@ -42,7 +43,7 @@ class Settings:
             raise BridgeError("Worker timeout must be 1..86400 seconds")
         return cls(Path(os.getenv("SWBRIDGE_WORKSPACE", "work")).expanduser().resolve(),
                    backend, mode == "1", optional_path("SWBRIDGE_PART_TEMPLATE"),
-                   optional_path("SWBRIDGE_COMSOL_EXE"), engine, transport, optional_path("SWBRIDGE_CSHARP_WORKER"), timeout, optional_path("SWBRIDGE_ASSEMBLY_TEMPLATE"))
+                   optional_path("SWBRIDGE_COMSOL_EXE"), engine, transport, optional_path("SWBRIDGE_CSHARP_WORKER"), timeout, optional_path("SWBRIDGE_ASSEMBLY_TEMPLATE"), optional_path("SWBRIDGE_FFMPEG_EXE"))
 
     def require_write(self):
         if not self.allow_write:

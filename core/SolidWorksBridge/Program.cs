@@ -204,7 +204,7 @@ internal sealed partial class CadBridge
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         int errors = 0, warnings = 0;
         doc.ClearSelection2(true);
-        bool ok = doc.Extension.SaveAs(path, 0, 1, null, ref errors, ref warnings);
+        bool ok = doc.Extension.SaveAs3(path, 0, 1, null, null, out errors, out warnings);
         if (!ok || errors != 0 || !File.Exists(path) || new FileInfo(path).Length == 0)
             throw new IOException($"SaveAs failed errors={errors}, warnings={warnings}; inspect partial file.");
         return new() { ["path"] = path, ["saved"] = true, ["warnings"] = warnings };
@@ -320,7 +320,7 @@ internal sealed partial class CadBridge
     {
         RequireWrite();
         string target=Within(Str(a,"path"),fresh:true,extensions:new[]{".sldprt"});
-        string template=partTemplate ?? "";
+        string template=DefaultTemplate((object)app,false) ?? "";
         if (!File.Exists(template) || Path.GetExtension(template).ToLowerInvariant()!=".prtdot")
             throw new ArgumentException("Set SWBRIDGE_PART_TEMPLATE to a blank .prtdot");
         var p=a.GetProperty("profile"); string shape=Str(p,"shape");
@@ -393,9 +393,9 @@ internal sealed partial class CadBridge
     }
     private object Execute(string method,JsonElement a)
     {
-        if (method=="ping") return new {protocol=3,engine="csharp",transport="local"};
+        if (method=="ping") return new {protocol=4,engine="csharp",transport="local"};
         dynamic app=Rot.SolidWorks();
-        if (method=="status") return new {connected=true,backend="solidworks",engine="csharp",revision=(string)app.RevisionNumber(),protocol=3,assembly_template_configured=!string.IsNullOrEmpty(assemblyTemplate)&&File.Exists(assemblyTemplate)&&Path.GetExtension(assemblyTemplate).Equals(".asmdot",StringComparison.OrdinalIgnoreCase)};
+        if (method=="status") return new {connected=true,backend="solidworks",engine="csharp",revision=(string)app.RevisionNumber(),protocol=4,part_template_configured=File.Exists(DefaultTemplate((object)app,false)),assembly_template_configured=File.Exists(DefaultTemplate((object)app,true))};
         if (method=="active") return Identity((object)Active(app));
         if (method=="open_model") return Open(app,a);
         if (method=="create_profile") return CreateProfile(app,a);
@@ -406,6 +406,16 @@ internal sealed partial class CadBridge
         if (method=="move_component") return MoveComponent(app,a);
         if (method=="set_component_suppressed") return SetComponentSuppressed(app,a);
         if (method=="save_assembly") return SaveAssembly(app,a);
+        if (method=="get_part_material") return GetPartMaterial(app,a);
+        if (method=="set_part_material") return SetPartMaterial(app,a);
+        if (method=="list_part_edges") return ListPartEdges(app,a);
+        if (method=="add_fillet") return AddEdgeFeature(app,a,false);
+        if (method=="add_chamfer") return AddEdgeFeature(app,a,true);
+        if (method=="add_loft") return AddProfileFeature(app,a,false);
+        if (method=="add_sweep") return AddProfileFeature(app,a,true);
+        if (method=="shape_metrics") return ShapeMetrics(app,a);
+        if (method=="list_motion_plots") return MotionPlot(app,a,false);
+        if (method=="export_motion_plot") return MotionPlot(app,a,true);
         if (method=="list_mates") return ListMates(app,a);
         if (method=="list_mate_references") return ListMateReferences(app,a);
         if (method=="add_mate") return AddMate(app,a);

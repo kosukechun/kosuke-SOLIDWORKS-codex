@@ -61,6 +61,24 @@ WRITE={"create_profile","create_flange","set_dimension","switch_configuration","
        "move_component","set_component_suppressed","save_assembly","add_mate","rotate_component","replace_component",
        "set_component_color","export_bom_csv","insert_bom_table","create_motion_animation","calculate_motion_study","export_motion_video"}
 
+WRITE.update({"set_part_material","add_fillet","add_chamfer","add_loft","add_sweep","shape_snapshot","optimize_dimensions",
+              "prepare_comsol_handoff","export_motion_plot","plot_motion_csv","convert_motion_mp4"})
+_part_example={"expected_document":"demo/plate.SLDPRT","expected_configuration":"Default"}
+for _tool,_args in {
+    "get_part_material":{},"set_part_material":{"database":"demo/material.sldmat","material":"Example"},
+    "list_part_edges":{"selected_only":True},"add_fillet":{"edge_ids":["REPLACE_WITH_DISCOVERED_ID"],"radius_mm":1},
+    "add_chamfer":{"edge_ids":["REPLACE_WITH_DISCOVERED_ID"],"distance_mm":1},
+    "add_loft":{"profiles":["Sketch1","Sketch2"]},"add_sweep":{"profile":"Sketch1","sweep_path":"Sketch2"},
+    "shape_snapshot":{"output":"demo/before.json"},
+    "optimize_dimensions":{"variables":[{"name":"D1@Sketch1","values":[20,30,40],"unit":"mm"}],"objective":"min_volume","report_csv":"demo/optimize.csv"}
+}.items():EXAMPLES[_tool]={**_part_example,**_args}
+EXAMPLES.update({"list_materials":{"database":"demo/material.sldmat"},
+                 "compare_shapes":{"before":"demo/before.json","after":"demo/after.json"},
+                 "list_motion_plots":{**_assembly_example,"study_name":"Motion Analysis 1"},
+                 "export_motion_plot":{**_assembly_example,"study_name":"Motion Analysis 1","plot_name":"Plot1","output":"demo/motion.csv"},
+                 "plot_motion_csv":{"source":"demo/motion.csv","output":"demo/motion.svg","skip_rows":1},
+                 "convert_motion_mp4":{"source":"demo/rotation.avi","output":"demo/rotation.mp4"},
+                 "prepare_comsol_handoff":{"step_path":"demo/model.step","case_folder":"demo/case1","materials":[],"boundaries":[],"mapping_confirmed":False}})
 def main():
     settings=Settings.from_env()
     service=Service(settings)

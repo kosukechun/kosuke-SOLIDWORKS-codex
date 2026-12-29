@@ -1,6 +1,6 @@
 # 07. 既存の部品・アセンブリを読み取る、編集する、新しい部品を追加する
 
-**v0.3.0で基本アセンブリ操作を追加し、v0.4.0で高度なアセンブリ・モーション操作を追加しました。**
+**v0.3.0で基本アセンブリ操作を追加し、v0.5.0で高度なアセンブリ・モーション操作を追加しました。**
 
 最新追加機能は[08 高度なアセンブリ・モーション](08_advanced_assembly_motion_ja.md)へ。
 
@@ -29,7 +29,7 @@
 
 新規追加には実ファイルのパスと、アセンブリ原点からのX・Y・Z位置（mm）を使います。挿入と同時に合致は作成しません。別途08のadd_mateを使用します。既存の合致・拘束があるアセンブリの読み取りは可能ですが、配置変更は自由に動かせる部品に制限します。
 
-## 2. 既に使っている場合：v0.4.0に更新する
+## 2. 既に使っている場合：v0.5.0に更新する
 
 **操作する場所は会社PCのWindows PowerShellです。** Codexを終了し、SOLIDWORKSで編集中のファイルがあれば状態を確認して閉じます。承認された作業フォルダ（前回GitHubから取得した場所）に移動します。
 
@@ -49,7 +49,7 @@ SOLIDWORKSを起動後、Codexで同じプロジェクトを開き、This comput
 
 > solidworks MCPのstatusを実行して。C#のprotocol、backend、書き込み許可、アセンブリテンプレート設定を確認して。
 
-C#版は `protocol: 3`、`backend: solidworks`、`cad_engine: csharp` を確認。テンプレート設定前は `assembly_template_configured: false` で問題ありません。読み取り・既存アセンブリの編集だけならアセンブリテンプレートは不要です。新規アセンブリを作るときに必要です。
+C#版は `protocol: 4`、`backend: solidworks`、`cad_engine: csharp` を確認。テンプレート設定前は `assembly_template_configured: false` で問題ありません。読み取り・既存アセンブリの編集だけならアセンブリテンプレートは不要です。新規アセンブリを作るときに必要です。
 
 新規ツールが出ないときはCodexを完全に終了して再起動し、入力欄で `/mcp` を確認します（PowerShellではありません）。既存登録を使うため、APIキーやMCP認証トークンを追加発行する必要はありません。
 
@@ -143,7 +143,7 @@ notepad (Join-Path $codexHome "config.toml")
 - `SWBRIDGE_PART_TEMPLATE` と `SWBRIDGE_ASSEMBLY_TEMPLATE` に実際の絶対パス
 - `SWBRIDGE_CAD_ENGINE = "csharp"`
 
-Codexを再起動し、同じローカルプロジェクトのチャット入力欄で「solidworks MCPのstatusを実行して」とお願いします。connected=true、protocol=3、allow_write=true、assembly_template_configured=true なら次に進みます。
+Codexを再起動し、同じローカルプロジェクトのチャット入力欄で「solidworks MCPのstatusを実行して」とお願いします。connected=true、protocol=4、allow_write=true、assembly_template_configured=true なら次に進みます。
 
 **既存アセンブリの読み取りだけなら書き込み設定は不要です。既存の作業コピーを編集するだけなら新しいasmdotの設定も不要です。** 編集を行うときだけ書き込みを許可します。
 
@@ -291,7 +291,7 @@ C#標準エンジンはSOLIDWORKSの `OpenDoc6`、`GetDocumentDependencies2`、`
 
 | エラーや状態 | 確認すること |
 |---|---|
-| Unknown operation | v0.4.0のソースとC#の再ビルド、Codex再起動、protocol=3 |
+| Unknown operation | v0.5.0のソースとC#の再ビルド、Codex再起動、protocol=4 |
 | assembly_template_configured=false | 新規作成用の.asmdotを保存し、config.tomlに反映 |
 | Read-only mode / Document opened read-only | 承認済みコピーのみ書込許可、SOLIDWORKS上で読み取り専用を閉じて開き直す |
 | Active assembly configuration differs | 現在の実際の構成名を取得して指定 |
